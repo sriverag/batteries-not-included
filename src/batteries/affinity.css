@@ -1,0 +1,22 @@
+.pair-heading {
+  margin: 0;
+  color: var(--red);
+  font-size: 1.28em;
+  font-weight: 950;
+  line-height: 1.06;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.gift-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: .3em .5em;
+  margin-block: .82em;
+  text-align: center;
+}
+.gift-pair svg { display: block; width: min(95%, 6.5em); margin: auto }
+.gift-pair div:last-child { grid-column: 3 }
+.gift-pair span { align-self: center; color: var(--red); font-size: 1.6em; font-weight: 900 }
+.store-slip .gift-pair small, .pair-evidence { font-size: max(14px, .85em) }
+.pair-evidence b { color: var(--red); white-space: nowrap }

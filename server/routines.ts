@@ -8,8 +8,12 @@ import { createFakeStore, storeOffers, submitCart } from './fakeStore.ts'
 import { createReplies, receiptLifetime } from './replies.ts'
 import { cleanProduct } from '../shared/manual.ts'
 import { parseReply } from '../shared/manualLibrary.ts'
-import { shops } from '../shared/team.ts'
+import { shops, supplyOffers } from '../shared/team.ts'
 import { purchaseOffers } from '../shared/purchaser.ts'
+import { affinity } from '../shared/affinity.ts'
+import { createMailbox } from './agentMail.ts'
+import { createHollySchedule } from './hollySchedule.ts'
+import { createStripeCheckout } from './stripe.ts'
 
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 const codes = { accepted: 200, rejected: 502, unknown: 504 }
@@ -78,12 +82,19 @@ function ikeaPacket(requestId: string, data: Record<string, unknown>, quotes: Ma
 }
 
 // Only the server supplies catalog data, URLs and prices. Leave the decision to Gizmo.
-function packet(requestId: string, data: Record<string, unknown>, quotes: Map<string, StoreQuote>, store: ReturnType<typeof createFakeStore>) {
+function packet(requestId: string, data: Record<string, unknown>, quotes: Map<string, StoreQuote>,
+  store: ReturnType<typeof createFakeStore>, mailbox: ReturnType<typeof createMailbox>) {
   if (data.kind === 'store') {
     if (Object.keys(data).length !== 4) return
     const selection = store.select(data.catalogId, data.ids)
     if (!selection || selection === 'expired') return selection
     return { requestId, kind: 'scout', mock: true, ...storeOffers(selection), currency: 'USD' }
+  }
+  if (data.kind === 'supplies') {
+    if (Object.keys(data).length !== 3 || !Array.isArray(data.items) ||
+      data.items.length !== 1 || data.items[0] !== 'lillabo-aaa') return
+    return { requestId, kind: 'scout', mock: true, approvedItems: ['lillabo-aaa'],
+      offers: supplyOffers, currency: 'USD' }
   }
   if (data.kind === 'purchase') {
     if (Object.keys(data).length !== 3) return
@@ -92,10 +103,18 @@ function packet(requestId: string, data: Record<string, unknown>, quotes: Map<st
     return { requestId, kind: 'scout', mock: true, ...catalog, currency: 'USD' }
   }
   if (data.kind === 'holly') {
-    if (Object.keys(data).length !== 3 || typeof data.helmetOwned !== 'boolean') return
-    return { requestId, kind: 'holly', mock: true, candidates: ['helmet', 'bike light'],
-      history: ['Bicycle', 'Bike light', ...(data.helmetOwned ? ['Bicycle helmet'] : [])],
-      planned: ['IKEA LILLABO locomotive'] }
+    if (Object.keys(data).length !== 3) return
+    let history: string[] | undefined
+    if (typeof data.snapshotId === 'string' && uuid.test(data.snapshotId)) {
+      history = mailbox.history(data.snapshotId)
+      if (!history) return 'expired'
+      if (!history.includes('Bicycle') || !history.includes('Bike light')) return
+    } else if (typeof data.helmetOwned === 'boolean') {
+      history = ['Bicycle', 'Bike light', ...(data.helmetOwned ? ['Bicycle helmet'] : [])]
+    } else return
+    const planned = ['IKEA LILLABO locomotive']
+    return { requestId, kind: 'holly', mock: true, candidates: ['helmet', 'bike light'], history, planned,
+      frequentlyBoughtTogether: affinity(history, planned) }
   }
   if (data.kind === 'scout') {
     if (Object.keys(data).length !== 4 || typeof data.helmet !== 'boolean' ||
@@ -158,10 +177,16 @@ function deliver(hook: Hook, body: string): Promise<Outcome> {
 export function createRoutines(readListing = getProduct, replies = createReplies()) {
   const router = express.Router()
   const store = createFakeStore()
+  const mailbox = createMailbox()
   const receipts = new Map<string, Receipt>()
   const quotes = new Map<string, StoreQuote>()
   const lastRead = new Map<string, number>()
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
+  router.use('/checkout', (req, res, next) => {
+    if (!localHost(req)) return res.sendStatus(403)
+    if (req.method === 'POST' && !req.is('application/json')) return res.sendStatus(415)
+    next()
+  }, createStripeCheckout())
   router.get('/batteries', (req, res) => {
     const available = localHost(req) && replies.active && Boolean(webhook())
     const launcher = available && process.env.BNI_BOT_LAUNCHER === '1password' ? '1password' : undefined
@@ -170,7 +195,44 @@ export function createRoutines(readListing = getProduct, replies = createReplies
   router.get('/team', (req, res) => {
     const available = localHost(req) && replies.active && Boolean(webhook() && webhook('HOLLY') && webhook('SCOUT'))
     const launcher = available && process.env.BNI_BOT_LAUNCHER === '1password' ? '1password' : undefined
-    res.json({ available, launcher })
+    res.json({ available, launcher, agentMail: available && mailbox.configured || undefined })
+  })
+  const schedule = createHollySchedule(mailbox, async (requestId, snapshotId) => {
+    const job = packet(requestId, { kind: 'holly', requestId, snapshotId }, quotes, store, mailbox)
+    if (!job || job === 'expired' || job.kind !== 'holly') return 'invalid'
+    return (await dispatch(job)).status
+  }, replies.read)
+  router.get('/team/schedule', (req, res) => {
+    if (!localHost(req)) return res.sendStatus(403)
+    return res.json(schedule.snapshot())
+  })
+  router.post('/team/schedule', (req, res, next) => {
+    if (!localHost(req)) return res.sendStatus(403)
+    if (!req.is('application/json')) return res.sendStatus(415)
+    next()
+  }, express.json({ limit: '1kb', inflate: false }), async (req, res) => {
+    const minutes = req.body?.minutes
+    if (Object.keys(req.body ?? {}).length !== 1 || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
+      return res.status(400).json({ status: 'invalid' })
+    }
+    // Always allow stopping, even after a lost tunnel or revoked key.
+    if (minutes && (!mailbox.configured || !replies.active || !webhook('HOLLY'))) return res.sendStatus(503)
+    try {
+      return res.json(await schedule.configure(minutes))
+    } catch {
+      Sentry.captureException(new Error('Cannot initialize AgentMail schedule'))
+      return res.status(502).json({ status: 'unavailable' })
+    }
+  })
+  router.get('/team/receipts', async (req, res) => {
+    if (!localHost(req)) return res.sendStatus(403)
+    if (!mailbox.configured || !replies.active || !webhook('HOLLY')) return res.sendStatus(503)
+    try {
+      res.json(await mailbox.refresh())
+    } catch {
+      Sentry.captureException(new Error('AgentMail receipt check unavailable'))
+      res.status(502).json({ status: 'unavailable' })
+    }
   })
   router.get('/results/:requestId', (req, res) => {
     if (!localHost(req)) return res.sendStatus(403)
@@ -238,9 +300,16 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     const requestId = id.toLowerCase()
     const assignment = req.body.kind === 'ikea'
       ? ikeaPacket(requestId, req.body, quotes, receipts, replies)
-      : packet(requestId, req.body, quotes, store)
+      : packet(requestId, req.body, quotes, store, mailbox)
     if (assignment === 'expired') return res.status(410).json({ requestId, status: 'expired' })
     if (!assignment) return res.status(400).json({ requestId, status: 'invalid' })
+    const { code, status } = await dispatch(assignment)
+    res.status(code).json({ requestId, status })
+  })
+
+  // One shared delivery path for scheduled and manually approved jobs.
+  async function dispatch(assignment: { requestId: string; kind: string }) {
+    const { requestId } = assignment
     const body = JSON.stringify(assignment)
     const now = Date.now()
     let recent = 0
@@ -249,13 +318,13 @@ export function createRoutines(readListing = getProduct, replies = createReplies
       if (now - receipt.created < 60_000) recent++
     }
     let receipt = receipts.get(requestId)
-    if (receipt && receipt.body !== body) return res.status(409).json({ requestId, status: 'invalid' })
+    if (receipt && receipt.body !== body) return { code: 409, status: 'invalid' }
     if (!receipt) {
       const hook = webhook(assignment.kind === 'holly' ? 'HOLLY' : assignment.kind === 'scout' ? 'SCOUT' : 'BATTERIES')
-      if (!hook) return res.status(503).json({ requestId, status: 'unavailable' })
-      if (recent >= 12 || receipts.size >= 180) return res.status(429).json({ requestId, status: 'limited' })
+      if (!hook) return { code: 503, status: 'unavailable' }
+      if (recent >= 12 || receipts.size >= 180) return { code: 429, status: 'limited' }
       const replyUrl = replies.open(requestId, assignment.kind)
-      if (!replyUrl) return res.status(503).json({ requestId, status: 'unavailable' })
+      if (!replyUrl) return { code: 503, status: 'unavailable' }
       // Save the in-flight promise before yielding. An interrupted client and a
       // concurrent duplicate both receive the original outcome for this ID.
       receipt = { created: now, body, result: deliver(hook, JSON.stringify({ ...assignment, replyUrl })) }
@@ -266,8 +335,8 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     }
     const status = await receipt.result
     if (status === 'rejected') replies.reject(requestId)
-    res.status(codes[status]).json({ requestId, status })
-  })
+    return { code: codes[status], status }
+  }
   const invalid: ErrorRequestHandler = (_error, _req, res, _next) => {
     res.status(400).json({ requestId: null, status: 'invalid' })
   }

@@ -9,10 +9,11 @@ if (!existsSync('dist/batteries/index.html')) {
 
 const variables = ['BATTERIES', 'HOLLY', 'SCOUT'].flatMap(role =>
   ['GROK_BOT_' + role + '_URL', 'GROK_BOT_' + role + '_KEY'])
+variables.push('AGENTMAIL_API_KEY', 'STRIPE_SECRET_KEY')
 
 if (process.argv[2] === '--injected') {
   // Keep unrelated project secrets out of the running application.
-  const keep = new Set([...variables, 'HOME', 'PATH', 'PORT', 'TMPDIR', 'LANG', 'SystemRoot', 'NODE_EXTRA_CA_CERTS'])
+  const keep = new Set([...variables, 'AGENTMAIL_INBOX', 'HOME', 'PATH', 'PORT', 'TMPDIR', 'LANG', 'SystemRoot', 'NODE_EXTRA_CA_CERTS'])
   for (const name of Object.keys(process.env)) if (!keep.has(name)) delete process.env[name]
   if (!variables.slice(0, 2).every(name => process.env[name]?.trim())) {
     process.stderr.write('Add the Gizmo webhook URL and key in 1Password.\n')

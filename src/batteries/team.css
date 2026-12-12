@@ -34,6 +34,9 @@
 .team-wait { display: flex; align-items: center; gap: .6em; font-weight: 700 }
 .team-wait .spinner { flex-shrink: 0 }
 .team-story { margin-top: .45em; color: inherit; width: fit-content }
+.team-mail { display: flex; justify-content: space-between; align-items: baseline; gap: .7em; font-weight: 750 }
+.team-mail .bare, .gift-team .team-source { font-size: .83em; color: inherit }
+.team-source { margin-top: .3em }
 .gift-team .store-slip { overflow-wrap: anywhere }
 .team-line, .team-row { border-top: 1px dashed; padding: .72em 0; font-weight: 750 }
 .team-line { display: flex; gap: .7em; align-items: center }
@@ -44,6 +47,23 @@
 .gift-team .slip-time { margin: 1.4em 0 .65em }
 .gift-team .store-slip .bare { font-size: .86em; color: inherit }
 .gift-team .slip-title { margin-bottom: .5em }
+.team-review { border-top: 1px dashed; margin-top: 1em; padding-top: .75em }
+.team-picks h2 { font-size: 1.45em; letter-spacing: -.045em; line-height: 1.08; margin: 0 }
+.team-picks dl { margin: .75em 0 }
+.team-picks dt { border-top: 1px dashed; padding-top: .55em; color: var(--red); font-weight: 900 }
+.team-picks dd { margin: .2em 0 .65em; font-size: .92em; line-height: 1.35 }
+.gift-team .copy > .slip-title { margin-top: 1em }
+@media (min-width: 1025px) and (max-height: 850px) {
+  .order-complete .team-tools { margin-bottom: .5em }
+  .order-complete .display { font-size: min(11cqw, 58px) }
+  .order-complete .hook { margin-block: .55em; font-size: 20px }
+  .order-complete .copy > .slip-title { margin: .65em 0 .3em }
+  .order-complete .team-row { padding-block: .35em; font-size: 16px }
+  .order-complete .team-row small { margin: 0 }
+  .order-complete .slip-total { padding-block: .3em }
+  .order-complete .primary { min-height: 46px }
+  .order-complete .store-slip { padding-block: 27px; font-size: 18px }
+}
 @media (max-width: 760px), (max-width: 1024px) and (max-aspect-ratio: 4/5) {
   .team-track li { flex-direction: column; padding: 8px 2px; gap: 3px; text-align: center }
   .team-track span { font-size: 12px; height: 16px }

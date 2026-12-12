@@ -116,7 +116,7 @@ export function FakeStore({ onManual }: { onManual: (title: string) => void }) {
 
   const titles = {
     loading: 'Gift shop', failed: 'Shop unavailable', select: 'Gift shop', review: 'Review your cart.',
-    waiting: 'Scout is checking…', sending: 'Sending cart…', done: 'Mock receipt', expired: 'Prices expired.',
+    waiting: 'Scout is checking…', sending: 'Sending cart…', done: 'Receipt', expired: 'Prices expired.',
   }
   return <main className="practice-store" aria-label="Fake Store">
     <section className="copy">
@@ -142,7 +142,7 @@ export function FakeStore({ onManual }: { onManual: (title: string) => void }) {
       {stage === 'review' && <>
         <p className="hook">{reference ? 'Scout checked your selections.' : 'You reviewed these gifts locally.'} Confirm to send the list to Fake Store.</p>
         <button type="button" className="primary" onClick={() => action('Confirm', () => send('checkout'))}>
-          Confirm mock checkout <ArrowRight size={21}/>
+          Confirm checkout <ArrowRight size={21}/>
         </button>
         <button type="button" className="bare" onClick={() => action('Edit', () => { setReference(''); setStage('select') })}>
           <ArrowLeft size={17}/> Edit selection
@@ -171,7 +171,7 @@ export function FakeStore({ onManual }: { onManual: (title: string) => void }) {
             onClick={() => action('Prepare manual', () => onManual(item.title))}><BookOpen size={16}/> Prepare manual search</button>}
         </div>
       })}
-      <div className="slip-total"><b>Mock total</b><strong>{price(total)}</strong></div>
+      <div className="slip-total"><b>Total</b><strong>{price(total)}</strong></div>
     </section>
   </main>
 }

@@ -1,0 +1,29 @@
+export const demoOrders = [
+  { id: 'BNI-101', item: 'Bicycle', shop: 'Evergreen Cycles', price: '$149.00' },
+  { id: 'BNI-102', item: 'Bike light', shop: 'Firefly Bike Supply', price: '$12.00' },
+  { id: 'BNI-103', item: 'Bicycle helmet', shop: 'Evergreen Cycles', price: '$24.99' },
+]
+
+// Fictional baskets from other shoppers, separate from the shopper’s receipts.
+const baskets = [
+  ['Bicycle', 'Bike light', 'Bicycle helmet'],
+  ['Bicycle', 'Bicycle helmet'],
+  ['Bike light', 'Bicycle helmet'],
+  ['Bicycle', 'Bike light'],
+  ['Bicycle', 'Bicycle helmet', 'Bike light'],
+  ['Bicycle', 'Bicycle helmet'],
+]
+const bikeOrders = baskets.filter(order => order.includes('Bicycle'))
+
+function key(name: string) {
+  return name.trim().toLowerCase().replace(/^bicycle /, 'bike ').replace(/^helmet$/, 'bike helmet')
+}
+
+export function affinity(history: string[], planned: string[]) {
+  const known = new Set([...history, ...planned].map(key))
+  if (!known.has('bicycle')) return []
+  return ['Bicycle helmet', 'Bike light']
+    .filter(item => !known.has(key(item)))
+    .map(item => ({ item, count: bikeOrders.filter(order => order.includes(item)).length, total: bikeOrders.length }))
+    .sort((a, b) => b.count - a.count)
+}

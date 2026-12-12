@@ -17,13 +17,30 @@
 .manual-examples { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1em; margin: .1em 0 .9em }
 .manual-examples button { min-height: 42px; font-weight: 750; font-size: clamp(14px, 3.4cqw, 18px); text-decoration: underline; text-underline-offset: .22em }
 .manual-examples button:hover, .manual-examples button[aria-pressed="true"] { text-decoration-thickness: 3px }
-.manual .manual-slip { overflow-wrap: anywhere; container-type: inline-size }
+.manual .manual-slip {
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+  flex-shrink: 0;
+  min-block-size: max-content;
+}
 .manual-slip .slip-title { padding-bottom: .5em; border-bottom: 2px solid; margin-bottom: .7em }
 .manual-slip .slip-title b { letter-spacing: -.045em; font-size: 1.65em; line-height: 1.1 }
 .manual-slip .slip-title svg { width: 1.7em; height: 1.7em; flex-shrink: 0 }
 .manual-steps li { display: flex; gap: .7em; padding-block: .85em; align-items: center; font-weight: 700 }
 .manual-steps li:first-child { border-top: none; padding-top: 0 }
 .manual-steps li svg { flex-shrink: 0 }
+/* Spread the three steps over the available desktop space. Longer results
+   and narrow layouts grow with their content, clear of the receipt mask. */
+@media screen and (width > 760px) and (aspect-ratio > 4/5), screen and (width > 1024px) {
+  .manual .manual-slip:has(.manual-steps) {
+    display: flex;
+    flex-direction: column;
+    min-block-size: min(56svh, 520px);
+  }
+  .manual-steps { display: grid; flex: 1 0 auto; grid-auto-rows: 1fr }
+  .manual-steps li { display: grid; grid-template-columns: auto 1fr; align-content: center }
+  .manual-steps li:first-child { padding-top: .85em }
+}
 .copy .gizmo-result { overflow-wrap: anywhere; white-space: pre-line }
 .copy [role="status"] p .spinner { display: inline-block; margin-right: .55em; vertical-align: middle }
 .manual-slip h2 { font-size: 1.2em; letter-spacing: -.035em; line-height: 1.12; margin: .5em 0 }

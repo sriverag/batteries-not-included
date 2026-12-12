@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Camera, Headphones, LampDesk, RefreshCw, TrainFront } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Camera, RefreshCw, Smartphone, Star, TrainFront } from 'lucide-react'
 import * as Sentry from '@sentry/react'
-import { products, quoteLifetimeMs, type Listing, type ProductId, type StoreQuote } from '../../shared/products'
+import { productIds, products, quoteLifetimeMs, type Listing, type ProductId, type StoreQuote } from '../../shared/products'
 import { IkeaCheckout } from './IkeaCheckout'
 import { Budget } from './Budget'
 import { RoutineReceipt, type useRoutine } from './Routine'
 import { trace } from '../monitoring'
 import './products.css'
 
-const icons = { lillabo: TrainFront, polaroid: Camera, apple: Headphones, tertial: LampDesk }
+const icons = { lillabo: TrainFront, apple: Smartphone, polaroid: Camera, strala: Star }
 const dollars = (cents: number) => '$' + (cents / 100).toFixed(2)
-const choices = Object.keys(products) as ProductId[]
 type Routine = ReturnType<typeof useRoutine>
 
 function Line({ name, link, listing }: { name: string; link: string; listing?: Listing }) {
@@ -120,7 +119,7 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
         {hasScout && <div className="live-ikea">
           <button type="button" className="bare" disabled={!valid || state !== 'ready'}
             onClick={() => routine.findManual(item.url)}>Verify with Gizmo <ArrowRight size={18}/></button>
-          <small>Check IKEA’s instructions, then send the missing items to Scout for a mock cart.</small>
+          <small>Check IKEA’s instructions, then ask Scout to add any missing items to your cart.</small>
         </div>}
       </>}
     </section>
@@ -151,7 +150,7 @@ export function Products({ routine }: { routine: Routine }) {
   const [id, select] = useState<ProductId>(requested && Object.hasOwn(products, requested) ? requested as ProductId : 'lillabo')
   return <>
     {!routine.receipt && <nav className="store-choices" aria-label="Real gift examples">
-      {choices.map(key => {
+      {productIds.map(key => {
         const Icon = icons[key]
         return <button type="button" key={key} aria-pressed={id === key}
           onClick={() => Sentry.startSpan({ name: 'Select retailer product', op: 'ui.click' }, () => select(key))}>

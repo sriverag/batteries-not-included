@@ -3,15 +3,29 @@ import { ArrowRight, ArrowUpRight, ListChecks, PackageOpen, BookOpen, ShoppingBa
 import * as Sentry from '@sentry/react'
 import { cleanProduct } from '../../shared/manual'
 import { parseReply, listManuals, forgetManual, type SavedManual } from '../../shared/manualLibrary'
-import { products, type ProductId } from '../../shared/products'
+import { productIds, products, type ProductId } from '../../shared/products'
 import { RoutineReceipt, type useRoutine } from './Routine'
 import './manual.css'
 
-const examples = [
-  ['IKEA LILLABO', products.lillabo.url],
-  ['iPhone 15', 'Apple iPhone 15, US retail box, for wall charging'],
-  ['Polaroid Go', 'Polaroid Go Generation 2, US standalone camera, for taking instant photos'],
-]
+const samples: Record<ProductId, { label: string; query: string; need: string; guide?: [string, string] }> = {
+  lillabo: {
+    label: 'IKEA LILLABO', query: products.lillabo.url, need: '2 × AAA (HR03) 1.2 V batteries',
+    guide: ['IKEA safety instructions (PDF)', 'https://www.ikea.com/us/en/manuals/lillabo-battery-operated-locomotive__AA-2118019-2-100.pdf'],
+  },
+  apple: {
+    label: products.apple.name, query: 'Apple iPhone 18 Pro, 256 GB silver unlocked, US retail box, for wall charging',
+    need: products.apple.extra,
+    guide: ['Apple technical specifications', 'https://www.apple.com/iphone-18-pro/specs/'],
+  },
+  polaroid: {
+    label: products.polaroid.name, query: 'Polaroid Flip, US standalone camera, for taking eight instant photos',
+    need: products.polaroid.extra,
+  },
+  strala: {
+    label: 'IKEA STRÅLA', query: products.strala.url, need: '3 × AA batteries',
+    guide: ['IKEA assembly instructions (PDF)', 'https://www.ikea.com/us/en/assembly_instructions/strala-led-lighting-chain-battery-operated-star__AA-2675156-2-100.pdf'],
+  },
+}
 
 function savedDate(item: SavedManual) {
   return new Date(item.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -45,21 +59,13 @@ function ShoppingList({ list }: { list?: ReturnType<typeof parseReply> }) {
   </section>
 }
 
-const samples = {
-  lillabo: ['IKEA LILLABO', '2 × AAA (HR03) 1.2 V batteries'],
-  polaroid: ['Polaroid Go', products.polaroid.extra],
-  apple: ['EarPods', products.apple.extra + ' for iPhone 15'],
-  tertial: ['IKEA TERTIAL', '1 × E26 bulb, up to 13 W'],
-} satisfies Record<ProductId, [string, string]>
-const sampleIds = Object.keys(samples) as ProductId[]
-const safetySheet = 'https://www.ikea.com/us/en/manuals/lillabo-battery-operated-locomotive__AA-2118019-2-100.pdf'
-
 function PublicManual({ initialProduct }: { initialProduct: string }) {
-  const matched = sampleIds.find(id => products[id].name === initialProduct)
-  const tabs: Array<ProductId | 'store'> = initialProduct && !matched ? ['store', ...sampleIds] : sampleIds
+  const matched = productIds.find(id => products[id].name === initialProduct)
+  const tabs: Array<ProductId | 'store'> = initialProduct && !matched ? ['store', ...productIds] : productIds
   const [selected, select] = useState(matched ?? tabs[0])
   const [owned, setOwned] = useState<Partial<Record<ProductId, boolean>>>({})
   const item = selected !== 'store' ? products[selected] : undefined
+  const guide = selected !== 'store' ? samples[selected].guide : undefined
   function choose(tab: typeof selected) {
     Sentry.startSpan({ op: 'ui.click', name: 'Choose Gizmo example' }, () => select(tab))
   }
@@ -79,7 +85,7 @@ function PublicManual({ initialProduct }: { initialProduct: string }) {
             event.preventDefault()
             choose(tabs[next])
             document.getElementById('sample-' + tabs[next])?.focus()
-          }}>{id === 'store' ? 'Your store pick' : samples[id][0]}</button>)}
+          }}>{id === 'store' ? 'Your store pick' : samples[id].label}</button>)}
       </div>
       <small>To search for another product, <a target="_blank" rel="noopener noreferrer"
         href="https://github.com/sriverag/batteries-not-included#connect-live-grok-bots-with-1password-developer-tools">
@@ -94,14 +100,14 @@ function PublicManual({ initialProduct }: { initialProduct: string }) {
         <ul><li><label className="owned">
           <input type="checkbox" checked={!!owned[selected]}
             onChange={event => setOwned({ ...owned, [selected]: event.target.checked })} />
-          <span>{samples[selected][1]}</span>
+          <span>{samples[selected].need}</span>
         </label></li></ul>
         <p>{item.fit}</p>
         <div className="manual-source">
           <a href={item.url} target="_blank" rel="noopener noreferrer">{item.store} product details <ArrowUpRight size={15}/></a>
           <a href={item.extraUrl} target="_blank" rel="noopener noreferrer">{item.extra} <ArrowUpRight size={15}/></a>
-          {selected === 'lillabo' && <a href={safetySheet} target="_blank" rel="noopener noreferrer">
-            IKEA safety instructions (PDF) <ArrowUpRight size={15}/>
+          {guide && <a href={guide[1]} target="_blank" rel="noopener noreferrer">
+            {guide[0]} <ArrowUpRight size={15}/>
           </a>}
         </div>
       </> : <>
@@ -172,8 +178,8 @@ export function Manual({ routine, initialProduct = '' }: { routine: ReturnType<t
             onChange={e => setValue(e.target.value)} />
         </label>
         <div className="manual-examples">
-          {examples.map(([name, example]) => <button type="button" key={name}
-            aria-pressed={example === value} onClick={() => setValue(example)}>{name}</button>)}
+          {productIds.map(id => <button type="button" key={id}
+            aria-pressed={samples[id].query === value} onClick={() => setValue(samples[id].query)}>{samples[id].label}</button>)}
         </div>
         {match && <button type="button" className="bare manual-reuse" onClick={() => reuse(match)}>
           Use saved manual · {savedDate(match)}

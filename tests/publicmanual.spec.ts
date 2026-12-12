@@ -30,9 +30,9 @@ test('public examples show sourced essentials, remember checks per product and n
   await page.setViewportSize({ width: 320, height: 770 })
   for (const [id, label, need] of [
     ['lillabo', 'IKEA LILLABO', /2 × AAA/],
-    ['polaroid', 'Polaroid Go', /Go Color Film/],
-    ['apple', 'EarPods', /adapter for iPhone 15/],
-    ['tertial', 'IKEA TERTIAL', /E26 bulb/],
+    ['apple', 'iPhone 18 Pro', /20W USB-C Power Adapter/],
+    ['polaroid', 'Polaroid Flip', /Color i-Type Film/],
+    ['strala', 'IKEA STRÅLA', /3 × AA/],
   ] as const) {
     const tab = page.getByRole('tab', { name: label })
     await tab.click()
@@ -47,7 +47,7 @@ test('public examples show sourced essentials, remember checks per product and n
     await check.check()
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
   }
-  await page.getByRole('tab', { name: 'IKEA TERTIAL' }).press('ArrowRight')
+  await page.getByRole('tab', { name: 'IKEA STRÅLA' }).press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'IKEA LILLABO' })).toBeFocused()
   await expect(panel.getByRole('checkbox', { name: /2 × AAA/ })).toBeChecked()
   expect(botPosts).toEqual([])
@@ -58,13 +58,13 @@ test('a public store pick without a matching manual is never replaced with a dif
   await page.goto('/batteries/#store')
   await page.getByRole('checkbox', { name: 'Portable drive' }).check()
   await page.getByRole('button', { name: 'Review locally' }).click()
-  await page.getByRole('button', { name: 'Confirm mock checkout' }).click()
+  await page.getByRole('button', { name: 'Confirm checkout' }).click()
   await page.getByRole('button', { name: 'Prepare manual search for Portable drive' }).click()
   const panel = page.getByRole('tabpanel')
   await expect(panel).toContainText('Portable drive')
   await expect(panel).toContainText('no saved example')
   await expect(panel.getByRole('checkbox')).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Polaroid Go' }).click()
+  await page.getByRole('tab', { name: 'Polaroid Flip' }).click()
   await expect(panel).toContainText(products.polaroid.box)
   await page.getByRole('tab', { name: 'Your store pick' }).click()
   await expect(panel).toContainText('Portable drive')

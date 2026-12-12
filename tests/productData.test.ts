@@ -15,9 +15,10 @@ test('reads only the exact product and standard USD price across the three store
         priceSpecification: { price: '6.99', priceCurrency: 'USD', validForMemberTier: { name: 'Members' } } }),
       sku: '104.334.23',
     }],
-    [apple.url, product(apple.url, [{ ...usd, price: 19, availability: 'http://schema.org/OutOfStock' }])],
+    [apple.url, product(apple.url, [{ ...usd, price: 1199, sku: 'MJQ44LL/A+unlocked' }])],
+    [apple.extraUrl, product(apple.extraUrl, [{ ...usd, price: 19, availability: 'http://schema.org/OutOfStock' }])],
     [polaroid.url, { '@graph': [product(polaroid.url, {
-      '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '89.99', highPrice: '89.99',
+      '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '219.99', highPrice: '219.99',
     })] }],
   ])
   const mock = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
@@ -29,8 +30,9 @@ test('reads only the exact product and standard USD price across the three store
   await assert.rejects(getProduct(apple.url + '?redirect=elsewhere'), /Unknown product/)
   assert.equal(mock.mock.calls.length, 0)
   assert.deepEqual(await getProduct(lillabo.url), { cents: 999, inStock: true })
-  assert.deepEqual(await getProduct(apple.url), { cents: 1900, inStock: false })
-  assert.deepEqual(await getProduct(polaroid.url), { cents: 8999, inStock: null })
+  assert.deepEqual(await getProduct(apple.url), { cents: 119900, inStock: null })
+  assert.deepEqual(await getProduct(apple.extraUrl), { cents: 1900, inStock: false })
+  assert.deepEqual(await getProduct(polaroid.url), { cents: 21999, inStock: null })
 })
 
 test('rejects ambiguous, missing and malformed listings without forwarding page contents', async t => {

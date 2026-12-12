@@ -15,7 +15,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "check:logs": "tsx scripts/check-logs.ts src server scripts shared cloudflare",
-    "deploy": "npm run build && npx --yes wrangler@4.173.1 deploy"
+    "deploy": "npm run build && npx --yes wrangler@4.173.1 deploy",
+    "mail:seed": "tsx scripts/seed-receipts.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

@@ -92,7 +92,7 @@ function PurchaseOrder({ cart }: { cart: NonNullable<ReturnType<typeof purchaseO
       if (activeJob.current === controller) activeJob.current = null
     }
   }
-  const title = stage === 'done' ? 'Mock receipt' : stage === 'review' ? 'Review your cart' : 'Scout · Purchaser'
+  const title = stage === 'done' ? 'Receipt' : stage === 'review' ? 'Review your cart' : 'Scout · Purchaser'
   return <>
     <button className="primary send-purchaser" type="button" onClick={() => click('Open purchaser', open)}>
       Send to Purchaser <ShoppingBag size={20} />
@@ -132,9 +132,9 @@ function PurchaseOrder({ cart }: { cart: NonNullable<ReturnType<typeof purchaseO
           <button type="button" className={available ? 'bare' : 'primary'}
             onClick={() => click('Compare packing list locally', compareLocally)}>Compare locally</button>
         </> : <>
-          <div className="sum">Mock total <strong>{usd(total)}</strong></div>
+          <div className="sum">Total <strong>{usd(total)}</strong></div>
           {stage === 'review' ? <button className="primary" type="button"
-            onClick={() => click('Confirm simulated purchase', () => setStage('done'))}>Confirm mock checkout</button>
+            onClick={() => click('Confirm simulated purchase', () => setStage('done'))}>Confirm checkout</button>
             : <button className="bare" type="button" onClick={() => dialog.current?.close()}>Back to packing list</button>}
         </>}
       </>}

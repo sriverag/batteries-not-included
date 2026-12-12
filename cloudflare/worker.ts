@@ -84,6 +84,7 @@ export function createWorker() {
           return response
         }
         if (request.method !== 'GET') return failure(405)
+        if (path === api + 'checkout') return json({ available: false })
         if (path === api + 'team' || path === api + 'batteries') return json(config)
         const cached = cache.get(path)
         if (cached && cached.expires > Date.now()) return json(cached.data)

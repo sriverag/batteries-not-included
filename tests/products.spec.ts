@@ -37,7 +37,7 @@ async function openProducts(page: Page, lookup: (id: ProductId) => StoreQuote | 
 
 test('real products show sourced prices and send only the selected quote and shopper choices', async ({ page }) => {
   const train = quote('lillabo', 999, 999)
-  const camera = quote('polaroid', 8999, 2199)
+  const camera = quote('polaroid', 21999, 1899)
   const { posts, send } = await openProducts(page, id => id === 'lillabo' ? train : camera)
   for (const { label } of Object.values(products)) {
     await expect(page.getByRole('button', { name: label })).toBeVisible()
@@ -48,19 +48,36 @@ test('real products show sourced prices and send only the selected quote and sho
   for (const url of [products.polaroid.url, products.polaroid.extraUrl]) {
     await expect(page.locator(`a[href="${url}"]`)).toBeVisible()
   }
-  await expect(page.locator('body')).toContainText('$89.99')
-  await expect(page.locator('body')).toContainText('$21.99')
-  await page.getByLabel('Budget').fill('95')
+  await expect(page.locator('body')).toContainText('$219.99')
+  await expect(page.locator('body')).toContainText('$18.99')
+  await page.getByLabel('Budget').fill('225')
   await page.getByRole('checkbox', { name: products.polaroid.owned }).check()
   expect(posts).toHaveLength(0)
   await send.click()
   await expect(page.getByRole('heading', { name: 'Gizmo’s findings' })).toBeVisible()
   await expect(page.getByText(/You already have film/)).toBeVisible()
   expect(posts).toEqual([{
-    giftId: 'polaroid', budget: 95, haveExtra: true, quoteId: camera.quoteId,
+    giftId: 'polaroid', budget: 225, haveExtra: true, quoteId: camera.quoteId,
     requestId: expect.stringMatching(/^[a-f\d-]{36}$/),
   }])
   await expect(page.getByText(String(posts[0].requestId).slice(0, 8), { exact: true })).toBeVisible()
+})
+
+test('the iPhone includes a cable and only adds a wall adapter when needed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 770 })
+  const { posts } = await openProducts(page, id => id === 'apple' ? quote(id, 119900, 1900) : quote(id, 999, 999))
+  await page.getByRole('button', { name: 'iPhone 18 Pro' }).click()
+  await expect(page.getByLabel('Budget')).toHaveValue('1200')
+  const slip = page.getByRole('region', { name: 'Store listings' })
+  await expect(slip.getByRole('link', { name: 'iPhone 18 Pro' })).toHaveAttribute('href', /iphone-18-pro\/6\.3-inch-display-256gb-silver-unlocked$/)
+  await expect(slip.getByRole('link', { name: '20W USB-C Power Adapter' })).toHaveAttribute('href', products.apple.extraUrl)
+  await expect(slip).toContainText('$1218.00')
+  await slip.getByText('Box contents & fit').click()
+  await expect(slip).toContainText('includes a 1 m USB-C cable')
+  await page.getByRole('checkbox', { name: /USB-C wall adapter/ }).check()
+  await expect(slip).toContainText('Gift only$1199.00')
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
+  expect(posts).toEqual([])
 })
 
 test('a failed store lookup blocks sending until prices refresh on mobile', async ({ page }) => {
@@ -100,8 +117,10 @@ test('Gizmo automatically turns a sourced callback into a reusable list of missi
   await expect(search).toBeDisabled()
   await input.fill('https://localhost/internal')
   await expect(search).toBeDisabled()
-  await page.getByRole('button', {name:'iPhone 15'}).click()
-  await expect(input).toHaveValue(/iPhone 15/)
+  await page.getByRole('button', {name:'IKEA STRÅLA'}).click()
+  await expect(input).toHaveValue(products.strala.url)
+  await page.getByRole('button', {name:'iPhone 18 Pro'}).click()
+  await expect(input).toHaveValue(/iPhone 18 Pro.*wall charging/)
   await expect(search).toBeEnabled()
   await input.fill(products.lillabo.url+'?utm_source=test')
   expect(posts).toHaveLength(0)
@@ -178,7 +197,7 @@ test('returning home stops the previous lookup and keeps an unsourced follow-up 
   await pending
   await page.getByRole('button', { name: 'Batteries Not Included home' }).click()
   await page.getByRole('button', { name: 'Manual search' }).click()
-  await page.getByRole('button', { name: 'Polaroid Go' }).click()
+  await page.getByRole('button', { name: 'Polaroid Flip' }).click()
   await search.click()
   await expect(page.getByRole('heading', { name: 'Check the model' })).toBeVisible()
   release!()

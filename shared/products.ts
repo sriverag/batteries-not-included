@@ -10,36 +10,37 @@ export const products = {
     box: 'The locomotive comes without batteries.',
     fit: 'IKEA recommends two HR03 AAA 1.2 V cells. The LADDA pack comes with four charged cells.',
   },
-  polaroid: {
-    store: 'Polaroid', name: 'Polaroid Go Gen 2', label: 'Instant camera', budget: 100,
-    wish: 'I want to take ten instant photos before everyone heads home.',
-    url: 'https://www.polaroid.com/en_us/products/go-polaroid-camera-generation-2',
-    extra: 'Go Color Film · 16 shots', owned: 'I have enough Go film',
-    extraUrl: 'https://www.polaroid.com/en_us/products/color-go-instant-film',
-    box: 'The standalone camera includes a charging cable and a strap. Film comes separately.',
-    fit: 'The Go camera uses Go film. One double pack has two cartridges of eight shots each.',
-  },
   apple: {
-    store: 'Apple', name: 'EarPods (3.5 mm)', label: 'EarPods', budget: 25,
-    wish: 'Can I use these wired EarPods with my iPhone 15 and my old stereo?',
-    url: 'https://www.apple.com/shop/product/mwu53am/a/earpods-35mm-headphone-plug',
-    extra: 'USB-C to 3.5 mm adapter', owned: 'I have the USB-C audio adapter',
-    extraUrl: 'https://www.apple.com/shop/product/mw2q3am/a/usb-c-to-35-mm-headphone-jack-adapter',
-    box: 'These EarPods have a 3.5 mm plug. No adapter comes in the box.',
-    fit: 'The stereo has a 3.5 mm jack. The iPhone 15 has USB-C and accepts this Apple headphone adapter.',
+    store: 'Apple', name: 'iPhone 18 Pro', label: 'iPhone 18 Pro', budget: 1200,
+    wish: 'Can I charge my new phone from the wall at Grandma’s house?',
+    url: 'https://www.apple.com/shop/buy-iphone/iphone-18-pro/6.3-inch-display-256gb-silver-unlocked',
+    extra: '20W USB-C Power Adapter', owned: 'I have a compatible USB-C wall adapter',
+    extraUrl: 'https://www.apple.com/shop/product/mwvv3am/a/20w-usb-c-power-adapter',
+    box: 'The unlocked 256 GB silver model includes a 1 m USB-C cable. Apple sells the wall adapter separately.',
+    fit: 'Apple’s 20W adapter works with the included cable for everyday charging.',
   },
-  tertial: {
-    store: 'IKEA', name: 'TERTIAL work lamp', label: 'Desk lamp', budget: 22,
-    wish: 'I want to plug in my new desk lamp and read right away.',
-    url: 'https://www.ikea.com/us/en/p/tertial-work-lamp-dark-gray-20355434/',
-    extra: 'SOLHETTA E26 bulbs · 2 pack', owned: 'I have a compatible E26 bulb',
-    extraUrl: 'https://www.ikea.com/us/en/p/solhetta-led-bulb-e26-450-lumen-globe-opal-70591476/',
-    box: 'The lamp comes without a light bulb.',
-    fit: 'The lamp takes one E26 bulb up to 13 W. These 2.8 W E26 opal globes come in pairs.',
+  polaroid: {
+    store: 'Polaroid', name: 'Polaroid Flip', label: 'Polaroid Flip', budget: 230,
+    wish: 'I want to take eight instant photos before everyone heads home.',
+    url: 'https://www.polaroid.com/en_us/products/flip-polaroid-camera',
+    extra: 'Color i-Type Film · 8 shots', owned: 'I have a pack of i-Type or 600 film',
+    extraUrl: 'https://www.polaroid.com/en_us/products/color-itype-instant-film',
+    box: 'The standalone camera comes with a neck strap. Film is sold separately.',
+    fit: 'The Flip takes i-Type or 600 film. One pack of Color i-Type gives you eight photos.',
+  },
+  strala: {
+    store: 'IKEA', name: 'STRÅLA star lights', label: 'Star lights', budget: 20,
+    wish: 'Can we light up all 40 stars on the mantel on Christmas Eve?',
+    url: 'https://www.ikea.com/us/en/p/strala-led-lighting-chain-battery-operated-star-00633234/',
+    extra: 'LADDA AA batteries · 4 pack', owned: 'I have three compatible AAs',
+    extraUrl: 'https://www.ikea.com/us/en/p/ladda-rechargeable-battery-hr06-aa-1-2v-00509814/',
+    box: 'The LED stars are built in. IKEA sells the batteries separately.',
+    fit: 'The lights need three AA batteries. The precharged LADDA pack leaves you one spare.',
   },
 } as const
 
 export type ProductId = keyof typeof products
+export const productIds = Object.keys(products) as ProductId[]
 export type Listing = { cents: number; inStock: boolean | null }
 export type StoreQuote = {
   giftId: ProductId

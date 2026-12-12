@@ -29,11 +29,11 @@ test('a real product quote reaches Scout only after Gizmo, stock and budget chec
   expect(jobs).toHaveLength(1)
   await page.getByLabel('Budget').fill('25')
   await button('Send to Scout').click()
-  await expect(button('Confirm mock checkout')).toBeVisible()
+  await expect(button('Confirm checkout')).toBeVisible()
   expect(jobs[1]).toEqual({kind:'ikea',budget:25,quoteId:quote.quoteId,manualId:jobs[0].requestId,
     haveExtra:false, requestId:expect.any(String)})
   await expect(page.getByText(/5.02 left/)).toBeVisible()
-  await button('Confirm mock checkout').click()
+  await button('Confirm checkout').click()
   await expect(page.getByRole('heading',{name:'Ready to wrap.'})).toBeVisible()
   expect(jobs).toHaveLength(2)
 })

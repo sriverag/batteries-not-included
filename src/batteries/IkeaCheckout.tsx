@@ -88,10 +88,10 @@ export function IkeaCheckout({ quote, budget, owned, answer, manualId, clear, re
       {step === 'pending' && <p className="team-wait" role="status"><span className="spinner"/>Scout’s cart will appear automatically.</p>}
       {step === 'review' && (reviewed === quote?.quoteId && ready ? <>
         <p>{owned ? 'Train only. Batteries at home.' : 'One train and one four-pack.'} {money(balance)} left before tax and shipping.</p>
-        <button className="primary" type="button" onClick={() => Sentry.startSpan({ name: 'Approve mock IKEA cart', op: 'ui.click' },
-          () => setStep('done'))}>Confirm mock checkout <ArrowRight size={19}/></button>
+        <button className="primary" type="button" onClick={() => Sentry.startSpan({ name: 'Approve IKEA cart', op: 'ui.click' },
+          () => setStep('done'))}>Confirm checkout <ArrowRight size={19}/></button>
       </> : <p role="alert">The prices expired. Recheck the listings before continuing.</p>)}
-      {step === 'done' && <p role="status">Mock checkout complete. {owned ? 'Pack two batteries from home.' : 'Pack two batteries with the train. Keep the other two as spares.'}</p>}
+      {step === 'done' && <p role="status">Checkout complete. {owned ? 'Pack two batteries from home.' : 'Pack two batteries with the train. Keep the other two as spares.'}</p>}
       {step === 'failed' && <p role="alert">Scout’s answer could not be verified. No second request was sent.</p>}
       <small>Simulation only. No store login, charge or shipment.</small>
     </> : <p role="alert">Gizmo couldn’t verify this exact locomotive and its batteries on IKEA’s US listing.</p>}

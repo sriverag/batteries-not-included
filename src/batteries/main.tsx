@@ -232,7 +232,7 @@ function App() {
           <ClipboardList size={19} /><span>Packing list</span> ({count})
         </button>}
     </header>
-    {(teamMounted || team) && <div className="team-view" hidden={!team}><Team/></div>}
+    {(teamMounted || team) && <div className="team-view" hidden={!team}><Team visible={team}/></div>}
     {team ? null : store ? <FakeStore onManual={title => { setModel(title); switchCatalog('#manual') }}/> : story ? <Story close={() => switchCatalog('#team')}/> : manual ? <Manual routine={routine} initialProduct={model}/> : real ? <Products routine={routine} /> : <>
     {!inList && !routine.receipt && phase !== 'start' && giftNav}
     <main ref={home} className={building ? 'gift-builder' : undefined} tabIndex={-1} aria-label={inList ? 'Packing list' : gift.name}>

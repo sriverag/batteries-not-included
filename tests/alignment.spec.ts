@@ -85,3 +85,43 @@ test('the demo icon and duration align with the first line on phones and desktop
     expect(offset, 'duration at ' + width + 'px').toBeLessThan(2.5)
   }
 })
+
+test('Gizmo’s checklist gets room on desktop and grows to fit long manual results', async ({ page }) => {
+  let ready = false
+  await page.route('**/api/routines/**', route => {
+    const req = route.request()
+    if (req.method() === 'POST') {
+      return route.fulfill({ json: { status: 'accepted', requestId: req.postDataJSON().requestId } })
+    }
+    if (!req.url().includes('/results/')) return route.fulfill({ json: { available: true } })
+    const requestId = req.url().split('/').at(-1)!
+    const result = [requestId.slice(0, 8) + ' | iPhone 18 Pro',
+      'BUY | A USB-C power adapter for wall charging if you don’t already have one.',
+      'CHECK | The charging cable is included. The power adapter is sold separately.',
+      'SOURCE | https://www.apple.com/iphone-18-pro/specs/ | In the Box'].join('\n')
+    return route.fulfill({ json: ready ? { status: 'complete', requestId, result } : { status: 'pending', requestId } })
+  })
+  await page.setViewportSize({ width: 1460, height: 920 })
+  await page.goto('/batteries/#manual')
+  await page.getByRole('button', { name: 'iPhone 18 Pro' }).click()
+  await page.getByRole('button', { name: 'Find the manual' }).click()
+  await expect(page.getByRole('heading', { name: 'Waiting for Gizmo…' })).toBeVisible()
+  const slip = page.getByRole('region', { name: 'Shopping list' })
+  await expect(slip.locator('.manual-steps li')).toHaveCount(3)
+  expect((await slip.boundingBox())!.height).toBeGreaterThanOrEqual(460)
+  async function expectUnclipped() {
+    const clear = await slip.evaluate(async el => {
+      await document.fonts.ready
+      const edge = el.getBoundingClientRect().bottom
+      return el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
+        el.lastElementChild!.getBoundingClientRect().bottom <= edge - 8
+    })
+    expect(clear).toBe(true)
+  }
+  await expectUnclipped()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expectUnclipped()
+  ready = true
+  await expect(slip.getByRole('link', { name: /apple.com/ })).toBeVisible()
+  await expectUnclipped()
+})

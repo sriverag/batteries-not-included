@@ -1,0 +1,23 @@
+.holly-schedule { font-size: clamp(15px, 3.6cqw, 17px) }
+.gift-team .copy .holly-schedule details { margin: .45em 0 0; padding: 0 }
+.holly-schedule details summary { margin: 0; padding-block: .7em; min-height: 44px }
+.holly-schedule summary span { float: right; color: var(--red); font-weight: 800 }
+.holly-schedule p { margin-block: .35em }
+.holly-schedule [role=alert] { color: var(--red); font-weight: 750 }
+.schedule-interval, .schedule-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; font-weight: 750 }
+.schedule-interval { margin-bottom: .6em }
+.schedule-interval input, .schedule-interval select, .schedule-save {
+  font: inherit;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid;
+  border-radius: 0;
+  min-height: 42px;
+  padding-inline: .45em;
+}
+.schedule-interval input { width: 5em }
+.schedule-buttons { margin-top: .75em; column-gap: 1em }
+.schedule-save { background: var(--ink); color: var(--cream); border-color: var(--ink); padding-inline: .9em }
+.schedule-save:hover:enabled { background: var(--red); border-color: var(--red) }
+.schedule-state { font-weight: 700 }
+.schedule-state p { margin-bottom: .6em }

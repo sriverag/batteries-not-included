@@ -1,0 +1,3 @@
+.team-pay { font-size: clamp(16px, 4cqw, 21px) }
+.team-pay small { display: block; margin-top: .65em }
+.team-pay [role=alert] { color: var(--red); font-weight: 750; margin-bottom: .6em }
