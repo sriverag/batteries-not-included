@@ -2,7 +2,7 @@
 
 **Find out what’s missing before you wrap it.** Three Grok Bots help a family pick a thoughtful present, compare offers and check the box contents. The surprise on Christmas morning should be the train going around the tree.
 
-[Try the public app](https://batteries-not-included.batteries-not-included.workers.dev/batteries/) · [Watch the Christmas demo](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) · [Check real products](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products)
+[Try the public app](https://batteries-not-included.batteries-not-included.workers.dev/batteries/) · [How does it work?](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) · [Check real products](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products)
 
 ## Quickstart
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open [the app](http://127.0.0.1:5182/batteries/) and select **Watch the Christmas demo**. The [24-second replay](http://127.0.0.1:5182/batteries/#story) has pause, replay and chapter controls. With reduced motion enabled, press Play to begin. Set `PORT` if 5182 is busy.
+Open [the app](http://127.0.0.1:5182/batteries/) and select **How does it work?** to start the [24-second replay](http://127.0.0.1:5182/batteries/#story). You can pause, replay or jump to any Bot. With reduced motion enabled, press Play to begin. Set `PORT` if 5182 is busy.
 
 ## Try the demo
 

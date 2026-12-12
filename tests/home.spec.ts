@@ -24,7 +24,7 @@ test('Christmas replay is seekable, links to the team and never starts a paid jo
   const posts: string[] = []
   page.on('request', req => { if (req.method() === 'POST') posts.push(req.url()) })
   await page.goto('/batteries/')
-  await page.getByRole('button', { name: /Watch the Christmas demo/ }).click()
+  await page.getByRole('button', { name: 'How does it work?' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await page.getByRole('button', { name: 'Pause' }).click()
   await page.getByRole('button', { name: 'Jump to Scout' }).click()

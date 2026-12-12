@@ -232,7 +232,7 @@ export function Team() {
               Confirm mock checkout & use saved manual
             </button>}
           </>}
-          {fresh && <a className="bare team-story" href="#story"><CirclePlay size={19} /> Watch the Christmas demo</a>}
+          {fresh && <a className="bare team-story" href="#story"><CirclePlay size={19} /> How does it work?</a>}
         </>}
       </section>
       <section className="store-slip" aria-label="Gift ledger">

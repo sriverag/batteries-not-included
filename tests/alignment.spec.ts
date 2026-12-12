@@ -56,7 +56,6 @@ test('wrapped manual steps, shopping links, buttons and receipt rows keep icons 
   await expect(page.getByText('$19.98')).toBeVisible()
   await expectFirstLine(page.getByRole('link', { name: /LADDA/ }))
   await page.getByRole('button', { name: 'Demo gifts' }).click()
-  await expectFirstLine(page.getByRole('button', { name: /Watch the Christmas demo/ }))
   await page.getByRole('button', { name: 'Check this gift' }).click()
   await expectFirstLine(page.locator('.checks li').first(), false)
   await page.getByRole('button', { name: 'Show results' }).click()
@@ -66,4 +65,23 @@ test('wrapped manual steps, shopping links, buttons and receipt rows keep icons 
   await page.goto('/batteries/#story')
   await expectFirstLine(page.locator('.story-line').first(), false)
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('the demo icon and duration align with the first line on phones and desktops', async ({ page }) => {
+  await page.goto('/batteries/')
+  const button = page.getByRole('button', { name: /How does it work\?/ })
+  await expect(button.locator('small')).toHaveText('0:24')
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expectFirstLine(button, false)
+    const offset = await button.evaluate(element => {
+      const range = document.createRange()
+      range.selectNodeContents(element.querySelector('span')!)
+      const first = range.getClientRects()[0]
+      range.selectNodeContents(element.querySelector('small')!)
+      const duration = range.getBoundingClientRect()
+      return Math.abs(duration.y + duration.height / 2 - first.y - first.height / 2)
+    })
+    expect(offset, 'duration at ' + width + 'px').toBeLessThan(2.5)
+  }
 })

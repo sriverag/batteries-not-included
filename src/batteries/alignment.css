@@ -9,6 +9,7 @@
 }
 :is(.bare, .watch-story):has(> svg), .store-line a, .manual-source a { justify-content: start }
 .watch-story { grid-template-columns: auto 1fr auto; text-align: left }
+.watch-story :is(span, small) { align-self: first baseline }
 .store-line a, .manual-source a { gap: .2em }
 .store-line a { justify-self: start }
 .manual-steps li, .team-wait, .team-line, .story-line, .story-stamp,

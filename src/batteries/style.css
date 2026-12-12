@@ -316,8 +316,7 @@ nav button span { display: flex; align-items: center; height: 20px }
 .gift-limit .budget { display: flex; align-items: center; gap: 16px; justify-content: space-between }
 .gift-limit .budget > span:first-child { font-size: 17px }
 .gift-limit .amount { font-size: clamp(20px, 8cqw, 30px); min-height: 52px; padding-inline: .6em }
-.gift-limit .watch-story { width: 100%; margin-top: 10px; font-size: clamp(14px,5.65cqw,19px) }
-.watch-story small { margin-left: auto }
+.gift-limit .watch-story { width: fit-content; margin-top: 10px; font-size: clamp(14px,5.65cqw,19px) }
 .gift-select nav { grid-template-columns: 1fr; margin: 0 0 clamp(14px, 3vh, 28px) }
 .gift-select nav button {
   font-size: clamp(18px, 5cqw, 28px); flex-direction: row; gap: 1em;
@@ -342,11 +341,11 @@ nav button span { display: flex; align-items: center; height: 20px }
   .gift-builder { padding-top: 6px; justify-content: flex-start }
   .gift-intro { display: block; padding-bottom: 13px }
   .gift-intro h1 { font-size: min(8.5vw, 51px); line-height: 1.04; margin: 0 0 .55em }
-  .gift-limit { display: flex; align-items: center; width: 100%; gap: 6vw; justify-content: space-between }
+  .gift-limit { display: flex; align-items: center; width: 100%; gap: 2vw; justify-content: space-between }
   .gift-limit .budget { display: grid; gap: 3px }
   .gift-limit .budget > span:first-child { font-size: 13px }
   .gift-limit .amount { min-height: 42px; font-size: 21px }
-  .gift-limit .watch-story { width: fit-content; max-width: 195px; text-align: left; margin: 13px 0 0; font-size: 15px }
+  .gift-limit .watch-story { margin-top: 13px; font-size: clamp(14px, 4.2vw, 15px) }
   .watch-story svg { flex: none }
   .gift-select nav { grid-template-columns: repeat(3,1fr); margin-bottom: 12px }
   .gift-select nav button { flex-direction: column; font-size: clamp(13px,3.6vw,17px); padding: 8px 4px; gap: 2px; justify-content: center; text-wrap: balance }

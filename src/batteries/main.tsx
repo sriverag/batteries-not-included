@@ -248,7 +248,7 @@ function App() {
               <div className="gift-limit">
                 <Budget amount={draft.budget} set={updateBudget} />
                 {online && <button className="watch-story" type="button" onClick={() => switchCatalog('#story')}>
-                  <CirclePlay size={21}/>Watch the Christmas demo <small>0:24</small>
+                  <CirclePlay size={21}/><span>How does it work?</span> <small>0:24</small>
                 </button>}
               </div>
             </div>

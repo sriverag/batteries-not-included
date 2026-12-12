@@ -72,7 +72,7 @@ test('local replay skips a helmet already in the history and never submits a job
 
 test('live answers arrive automatically, but fit and mock checkout wait for the shopper', async ({ page, baseURL }) => {
   const { posts, unexpected, button, done } = await openTeam(page, baseURL!)
-  await expect(page.getByRole('link', { name: 'Watch the Christmas demo' })).toHaveAttribute('href', '#story')
+  await expect(page.getByRole('link', { name: 'How does it work?' })).toHaveAttribute('href', '#story')
   await button('Live Grok Bots').click()
   expect(posts).toHaveLength(0)
   await button('Ask Holly').click()
