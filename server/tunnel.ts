@@ -15,7 +15,8 @@ export async function openReceiver(replies: ReturnType<typeof createReplies>) {
   await once(receiver, 'listening')
   const address = receiver.address()
   if (!address || typeof address === 'string') throw new Error('No local reply port.')
-  const child = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:' + address.port], {
+  // Use the TCP transport on networks where QUIC registration is unreliable.
+  const child = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', 'http://127.0.0.1:' + address.port], {
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TMPDIR: process.env.TMPDIR },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
