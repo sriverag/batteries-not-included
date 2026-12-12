@@ -4,6 +4,33 @@
 
 [Try the public app](https://batteries-not-included.batteries-not-included.workers.dev/batteries/) · [How does it work?](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) · [Check real products](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products)
 
+## Quickstart prompt for your agent
+
+Copy this prompt into a coding agent that can run a local development server.
+
+```text
+Set up Batteries Not Included and show me the Christmas morning demo.
+
+1. Reuse my existing checkout or clone https://github.com/sriverag/batteries-not-included.git.
+   Read README.md and use Node.js 22.14+ with npm. Run npm ci and npm run build.
+2. Start npm run dev on a free local port (default 5182). Leave it running.
+   Give me the URLs for /batteries/ and /batteries/#story.
+3. Open the app if you have a browser. Run “Check this gift” for Milo’s red
+   toy train with a $45 budget. Show how Holly finds a match, Gizmo checks
+   the manual and Scout adds four AA batteries. Confirm $38 + $6 = $44,
+   with $1 left. Choose “Add to packing list” and verify “Ready to wrap”.
+4. Check that the red train film, three Bot clips and technical walkthrough
+   are available. Tell me what you verified and flag anything you couldn’t test.
+
+Use simulation only. Keep credentials out of chat, files and browser code.
+If I later request live setup, follow the 1Password section in README.md
+and the three instructions in docs/bots/. Use npm run bot and let me enter
+the Environment ID at the terminal. Ask before spending Bot credits, sending
+email or enabling a schedule. Keep checkout simulated.
+```
+
+For instructions to paste directly into private Grok Bots, use [Holly](docs/bots/holly.txt), [Gizmo](docs/bots/gizmo.txt) and [Scout](docs/bots/scout.txt).
+
 ## Watch the demo
 
 [The red train](https://batteries-not-included.batteries-not-included.workers.dev/batteries/films/red-train.mp4) runs 1 minute and 22 seconds. The family has a $45 budget. Holly suggests a $38 train to go with Milo’s wooden track. Scout asks Gizmo to check the instructions, then adds the missing $6 pack of four AAs for approval. The total comes to $44.
@@ -90,7 +117,9 @@ npm run bot
 
 Enter only the environment ID at the prompt. The launcher runs [`op run --environment`](https://www.1password.dev/cli/reference/commands/run) and keeps only the six webhook variables, optional AgentMail settings and basic runtime settings. A separate xAI API key is unnecessary. Open **1Password** in the header to see which credentials loaded without displaying values. In **Gift team**, select **Live Grok Bots** and ask Holly.
 
-The shopping app listens on loopback. A temporary Cloudflare Quick Tunnel exposes only a separate reply receiver. The tunnel process gets no Bot keys. Addresses use 256 random bits, accept a single matching text answer and expire after 15 minutes. Stop the process to close the tunnel. If it fails to start, check `cloudflared`, networking and port availability, then restart. The app disables live calls while the receiver is unavailable.
+The shopping app listens on loopback. A temporary Cloudflare Quick Tunnel exposes only a separate reply receiver. The tunnel process gets no Bot keys. Addresses use 256 random bits, accept a single matching text answer and expire after 15 minutes. At startup the host sends a synthetic reply through the tunnel and checks that it returned to this receiver before enabling live calls. This check uses no Grok Bot credits. If it fails, check `cloudflared` and the network, restart the launcher, and reload the page. Check Grok Bot chat for an earlier request before sending another.
+
+Open the private app’s **1Password** panel to run a fresh check. Look for **Reply tunnel verified**. The host also tests the return path immediately before each paid webhook. If that test fails, it skips dispatch. A connection can still drop while a Bot is working. Restarting creates a new reply address, so an old request cannot return through the new tunnel. The app never retries paid jobs automatically.
 
 Use only fictional history and public product details. The browser stores up to 20 sourced manual answers locally, keyed by product. This saves repeated searches without retraining a model. Review sources before shopping. Server memory, including pending jobs, resets when you restart.
 
@@ -111,13 +140,23 @@ npm run bot -- "$BNI_ENV_ID"
 3. Open the [local gift team](http://127.0.0.1:5182/batteries/#team) and select **Live Grok Bots**. The host checks messages with the [`bni-demo` label](https://docs.agentmail.to/labels) every 30 seconds while the purchase history is open. Only matching, self-addressed demo receipts count. Email text, addresses, message IDs and API keys stay out of the Bot request.
 4. Choose **Ask Holly** for one paid request. The two receipts let Holly skip the light. Four of five fictional bike orders included a helmet. Confirm need and fit to add one to Scout’s basket. A missing receipt alone cannot establish need.
 
+### Mix shopping receipts with everyday mail
+
+After the two bicycle receipts, you can send eight more fictional messages to the same dedicated inbox.
+
+```sh
+op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --daily
+```
+
+In **Gift team → Live Grok Bots**, refresh the receipts. You should see four purchases and six skipped messages. The wooden track and railway bridge unlock a local red train suggestion and a link to the film. A phone bill, electricity bill, subscription summary, library reminder, grocery receipt and pickup notice stay out of Holly’s request. The live Holly routine still evaluates bicycle accessories. Repeating the seed command skips examples already sent.
+
 ### Schedule Holly
 
 In **Gift team → Live Grok Bots → Schedule Holly**, choose an interval from one minute to 24 hours and select **Start schedule**. The private Node server checks AgentMail at that interval, even after you close the browser. Keep the computer awake and the host and reply tunnel running. **Stop schedule** or restart the host to stop the timer. It starts off each session.
 
 The first check records a baseline. Only new qualifying receipt combinations trigger the **Frequently gifted together** routine. Each automatic request uses Bot credits, with at most two distinct combinations per host session. The open page also refreshes the purchase preview every 30 seconds without dispatching jobs. Select **Review Holly’s suggestion** to use a matching result without calling Holly twice. Scout still waits for your approval.
 
-To demonstrate duplicate prevention, start the schedule with the two receipts present. Run `op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --helmet` in another terminal. This sends a third fictional receipt. On the next scheduled check, Holly should skip the helmet. This demo recognizes only the labeled bicycle, bike light and helmet receipts. Arbitrary inbox messages cannot add products or trigger purchases.
+To demonstrate duplicate prevention, start the schedule with the two receipts present. Run `op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --helmet` in another terminal. This sends a third fictional receipt. On the next scheduled check, Holly should skip the helmet. Only the bicycle, bike light and helmet receipts affect the scheduled routine. Arbitrary inbox messages cannot add products or trigger purchases.
 
 ## Try Stripe Checkout in a sandbox
 

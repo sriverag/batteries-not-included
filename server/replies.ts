@@ -1,7 +1,9 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
+import * as Sentry from '@sentry/react'
 import express, { type ErrorRequestHandler } from 'express'
 
 export const receiptLifetime = 15 * 60_000
+const tunnelOrigin = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/
 
 type Ticket = {
   requestId: string
@@ -40,14 +42,42 @@ export function createReplies() {
     if (results.get(ticket.requestId) === ticket) results.delete(ticket.requestId)
   }
 
-  function open(requestId: string, kind: string) {
-    if (!origin) return
+  function ticketFor(requestId: string, kind: string) {
     const path = '/reply/' + randomBytes(32).toString('hex')
     const ticket: Ticket = { requestId, kind, path, expires: Date.now() + receiptLifetime }
     results.set(requestId, ticket)
     pending.set(path, ticket)
+    return ticket
+  }
+
+  function open(requestId: string, kind: string) {
+    if (!origin) return
+    const ticket = ticketFor(requestId, kind)
     setTimeout(() => discard(ticket), receiptLifetime).unref()
-    return origin + path
+    return origin + ticket.path
+  }
+
+  // A registered cloudflared process can still have an unreachable public URL.
+  // Prove a synthetic reply made the round trip without invoking a Grok Bot.
+  async function verifyTunnel(candidate = origin) {
+    if (!candidate || !tunnelOrigin.test(candidate)) return false
+    return Sentry.startSpan({ op: 'http.client', name: 'Verify private reply tunnel' }, async () => {
+      const ticket = ticketFor(randomUUID(), 'batteries')
+      const body = ticket.requestId.slice(0, 8) + ' | Receiver check'
+      try {
+        const response = await fetch(new URL(ticket.path, candidate), {
+          method: 'POST', headers: { 'Content-Type': 'text/plain' }, body,
+          redirect: 'error', signal: AbortSignal.timeout(5000),
+        })
+        await response.body?.cancel()
+        return response.status === 204 && ticket.result === body
+      } catch {
+        // A new hostname can take a moment to resolve. Never log its URL.
+        return false
+      } finally {
+        discard(ticket)
+      }
+    })
   }
 
   function read(requestId: string) {
@@ -83,10 +113,10 @@ export function createReplies() {
   app.use(invalid)
 
   return {
-    app, open, read,
+    app, open, read, verifyTunnel,
     get active() { return !!origin },
     setOrigin(value: string | undefined) {
-      origin = value && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(value)
+      origin = value && tunnelOrigin.test(value)
         ? value.replace(/\/$/, '') : undefined
     },
     reject(requestId: string) {

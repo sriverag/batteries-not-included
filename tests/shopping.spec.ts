@@ -1,5 +1,35 @@
 import { test, expect } from '@playwright/test'
 
+test('the private connection check does not run Gizmo and a blocked job never polls', async ({ page }) => {
+  let checked = false
+  let posts = 0
+  let polls = 0
+  await page.route('**/api/routines/**', route => {
+    const req = route.request()
+    if (req.url().includes('/results/')) polls++
+    if (req.url().endsWith('/team?check=receiver')) {
+      checked = true
+      return route.fulfill({ json: { available: true, launcher: '1password', connected: true } })
+    }
+    if (req.method() === 'POST') {
+      posts++
+      return route.fulfill({ status: 503, json: { requestId: req.postDataJSON().requestId, status: 'disconnected' } })
+    }
+    return route.fulfill({ json: { available: true, launcher: '1password' } })
+  })
+  await page.goto('/batteries/')
+  const vault = page.getByLabel('1Password Developer Tools')
+  await vault.click()
+  await expect(page.getByText('Reply tunnel verified')).toBeVisible()
+  expect(checked).toBe(true)
+  expect(posts).toBe(0)
+  await vault.press('Escape')
+  await page.getByRole('button', { name: 'Send to Grok Bot' }).click()
+  await expect(page.getByRole('heading', { name: 'Reply tunnel unavailable' })).toBeVisible()
+  expect(posts).toBe(1)
+  expect(polls).toBe(0)
+})
+
 test('a Bot receipt is an acknowledgement, never a simulated completion', async ({ page }) => {
   const posts: Record<string, unknown>[] = []
   await page.route('**/api/routines/batteries', async route => {

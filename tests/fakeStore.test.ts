@@ -34,6 +34,7 @@ async function setup(t: TestContext) {
   const app = express()
   const replies = createReplies()
   replies.setOrigin('https://test.trycloudflare.com')
+  t.mock.method(replies, 'verifyTunnel', async () => true)
   app.use('/api/routines', createRoutines(undefined, replies))
   const server = app.listen(0, '127.0.0.1')
   t.after(() => { server.close() })

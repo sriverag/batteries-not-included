@@ -23,6 +23,31 @@ async function listen(app: express.Express, t: TestContext) {
 
 const gift = (budget = 40) => ({ requestId: randomUUID(), giftId: 'train', budget, haveExtra: false })
 
+test('a tunnel must return the synthetic callback to this receiver before it is ready', async t => {
+  const replies = createReplies()
+  const receiver = await listen(replies.app, t)
+  const paths: string[] = []
+  t.mock.method(globalThis, 'fetch', (url: URL, init: RequestInit) => {
+    paths.push(url.pathname)
+    assert.match(url.href, replyPattern)
+    assert.equal(init.redirect, 'error')
+    assert.deepEqual(init.headers, { 'Content-Type': 'text/plain' })
+    if (paths.length === 1) return Promise.resolve(new Response(null, { status: 204 }))
+    if (paths.length === 2) return Promise.reject(new Error('DNS not ready'))
+    return localFetch(receiver + url.pathname, init)
+  })
+  assert.equal(await replies.verifyTunnel('https://example.org'), false)
+  assert.equal(paths.length, 0)
+  assert.equal(await replies.verifyTunnel(callbackOrigin), false)
+  assert.equal(await replies.verifyTunnel(callbackOrigin), false)
+  assert.equal(await replies.verifyTunnel(callbackOrigin), true)
+  assert.equal(replies.active, false)
+  assert.equal(new Set(paths).size, 3)
+  for (const path of paths) {
+    assert.equal((await localFetch(receiver + path, { method: 'POST', body: 'late' })).status, 404)
+  }
+})
+
 async function demo(t: TestContext, respond: () => Promise<Response> = async () => new Response('private reply'),
   listing?: (url: string) => Promise<Listing>, mail = false) {
   // All outbound delivery is mocked, including failures. Never use a configured environment.
@@ -46,6 +71,7 @@ async function demo(t: TestContext, respond: () => Promise<Response> = async () 
   const app = express()
   const replies = createReplies()
   replies.setOrigin(callbackOrigin)
+  t.mock.method(replies, 'verifyTunnel', async () => true)
   app.use('/api/routines', createRoutines(listing, replies))
   const origin = await listen(app, t)
   async function send(input?: object | string, headers: Record<string, string> = {}) {
@@ -64,6 +90,28 @@ async function demo(t: TestContext, respond: () => Promise<Response> = async () 
     localFetch(origin + '/api/routines/results/' + id, { headers })
   return { calls, send, lookup, origin, replies, poll }
 }
+
+test('a failed reply probe blocks paid dispatch and leaves no waiting result', async t => {
+  const { calls, send, replies, poll, origin } = await demo(t)
+  let checks = 0
+  replies.verifyTunnel = async () => { checks++; return false }
+  const input = gift()
+  const results = await Promise.all([send(input), send(input)])
+  for (const result of results) {
+    assert.equal(result.code, 503)
+    assert.equal(result.body.status, 'disconnected')
+  }
+  assert.equal(checks, 1)
+  assert.equal((await poll(input.requestId)).status, 404)
+  assert.equal(calls.length, 0)
+  const check = () => localFetch(origin + '/api/routines/team?check=receiver').then(res => res.json())
+  assert.equal((await check()).connected, false)
+  replies.verifyTunnel = async () => true
+  assert.equal((await check()).connected, true)
+  assert.equal(calls.length, 0)
+  assert.equal((await send(gift())).code, 200)
+  assert.equal(calls.length, 1)
+})
 
 test('a store check sends the exact reviewed prices and never infers pickup', async t => {
   const item = products.polaroid

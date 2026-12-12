@@ -1,8 +1,61 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createMailbox, seedReceipts } from '../server/agentMail.ts'
+import { createMailbox, dailyDelivered, seedDaily, seedReceipts } from '../server/agentMail.ts'
+import { demoOrders, railwayOrders } from '../shared/affinity.ts'
 
 const config = { inbox: 'demo@agentmail.to', key: 'fake-key' }
+
+test('verified railway purchases stay local and everyday mail never changes Holly’s snapshot', async t => {
+  const receipt = (order: typeof demoOrders[number]) => ({
+    inbox_id: config.inbox, labels: ['bni-demo', 'received', 'sent'], from: config.inbox, to: [config.inbox],
+    subject: '[Demo receipt] ' + order.shop + ' · ' + order.id,
+    preview: order.id + ' | ' + order.item + ' | ' + order.price + '\nPrivate text',
+  })
+  const messages = demoOrders.slice(0, 2).map(receipt)
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.equal(init.method, 'GET')
+    return Response.json({ messages })
+  })
+  const mailbox = createMailbox(config)
+  const first = await mailbox.refresh()
+  const [track, bridge] = railwayOrders.map(receipt)
+  bridge.labels.push('bni-daily')
+  track.labels.push('bni-daily')
+  const daily = { ...bridge, preview: 'DAILY-201 | Phone bill' }
+  messages.push(track, track, { ...bridge, from: 'other@example.com' }, { ...bridge, labels: track.labels.slice(0,3), preview: 'BNI-105 | Railway bridge | $12.009' },
+    { ...daily, to: ['other@example.com'] }, { ...daily, labels: [...daily.labels, 'trash'] },
+    ...Array.from({length: 6}, (_, i) => ({ ...daily, subject: i ? 'Daily ' + i : bridge.subject })))
+  const partial = await mailbox.refresh(true)
+  assert.deepEqual(partial.railwayItems, ['Wooden train track'])
+  assert.equal(partial.ignoredDaily, 6)
+  messages.push(bridge)
+  const result = await mailbox.refresh(true)
+  assert.deepEqual(result, { snapshotId: first.snapshotId, checkedAt: result.checkedAt, items: ['Bicycle', 'Bike light'],
+    railwayItems: ['Wooden train track', 'Railway bridge'], ignoredDaily: 6 })
+  assert.deepEqual(mailbox.history(first.snapshotId), ['Bicycle', 'Bike light'])
+})
+
+test('daily seeding sends eight examples once and separates outgoing mail from delivery', async t => {
+  const messages: { labels: string[] }[] = []
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    if (init.method === 'GET') return Response.json({ messages })
+    const data = JSON.parse(String(init.body))
+    assert.deepEqual(data.to, [config.inbox])
+    assert.deepEqual(data.labels, ['bni-demo', 'bni-daily'])
+    assert.doesNotMatch(data.text, /helmet|fake-key/i)
+    messages.push({ ...data, inbox_id: config.inbox, from: config.inbox, preview: data.text, labels: [...data.labels, 'sent'] })
+    return Response.json({ message_id: 'test' })
+  })
+  assert.equal(await seedDaily(config), 8)
+  assert.equal(await seedDaily(config), 0)
+  assert.equal(await dailyDelivered(config), false)
+  messages.forEach(m => m.labels.push('received'))
+  assert.equal(await dailyDelivered(config), true)
+  const result = await createMailbox(config).refresh()
+  assert.deepEqual(result.items, [])
+  assert.equal(result.ignoredDaily, 6)
+  assert.deepEqual(result.railwayItems, ['Wooden train track', 'Railway bridge'])
+})
 
 test('receipt seeding sends only missing demo orders, to the configured inbox itself', async t => {
   const messages: { labels: string[] }[] = []

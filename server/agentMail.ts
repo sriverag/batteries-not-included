@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import * as Sentry from '@sentry/react'
-import { demoOrders as orders } from '../shared/affinity.ts'
+import { demoOrders as orders, railwayOrders, type ReceiptSnapshot } from '../shared/affinity.ts'
 
 // Only these fictional orders can enter the recommendation flow. No mail text,
 // addresses or message IDs cross the boundary into the browser or a Bot.
@@ -18,17 +18,22 @@ export function mailConfig() {
 }
 type MailConfig = NonNullable<ReturnType<typeof mailConfig>>
 
-async function messages(config: MailConfig, send?: typeof orders[number]) {
+type Example = { subject: string; text: string; labels: string[] }
+function receipt(order: typeof orders[number]): Example {
+  return {
+    subject: subject(order), labels: [label],
+    text: [line(order), '', order.shop, 'Christmas gift receipt · Quantity 1', 'Mock total ' + order.price,
+      '', 'Batteries Not Included demo. Fictional order only. No charge or delivery.'].join('\n'),
+  }
+}
+
+async function messages(config: MailConfig, send?: Example) {
   return Sentry.startSpan({ op: 'http.client', name: send ? 'Send demo receipt' : 'Check AgentMail receipts' }, async () => {
     const base = 'https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(config.inbox) + '/messages'
     const response = await fetch(base + (send ? '/send' : '?labels=' + label + '&limit=50'), {
       method: send ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10_000),
       headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json' },
-      body: send ? JSON.stringify({
-        to: [config.inbox], labels: [label], subject: subject(send),
-        text: [line(send), '', send.shop, 'Christmas gift receipt · Quantity 1', 'Mock total ' + send.price,
-          '', 'Batteries Not Included demo. Fictional order only. No charge or delivery.'].join('\n'),
-      }) : undefined,
+      body: send ? JSON.stringify({ ...send, to: [config.inbox] }) : undefined,
     })
     if (!response.ok) throw new Error('AgentMail returned HTTP ' + response.status)
     return response.json()
@@ -45,36 +50,80 @@ async function read(config: MailConfig, includeSent = false) {
     (includeSent || m.labels.includes('received')) && !m.labels.some(l => ['trash','spam','blocked'].includes(l)) &&
     (m.from === config.inbox || m.from?.endsWith('<' + config.inbox + '>')) &&
     Array.isArray(m.to) && m.to.length === 1 && m.to[0] === config.inbox)
-  return orders.filter(order => matching.some(m => m.subject === subject(order) && m.preview?.startsWith(line(order))))
+  // The daily batch includes both purchases and non-shopping examples.
+  const matches = (m: Message, order: typeof orders[number]) =>
+    m.subject === subject(order) && m.preview?.startsWith(line(order)) &&
+    /^(?:\s|$)/.test(m.preview.slice(line(order).length))
+  const daily = matching.filter(m => m.labels?.includes('bni-daily'))
+  return {
+    rows: orders.filter(order => matching.some(m => !m.labels?.includes('bni-daily') && matches(m, order))),
+    railwayItems: railwayOrders.filter(order => matching.some(m => matches(m, order))).map(order => order.item),
+    ignoredDaily: daily.filter(m => !railwayOrders.some(order => matches(m, order))).length,
+    subjects: new Set(matching.map(m => m.subject)),
+    total: result.messages.length,
+  }
 }
 
 // CLI only. Never send on startup, inbox refresh, or from a web request.
 export async function seedReceipts(config: MailConfig, includeHelmet = false) {
-  const existing = await read(config, true)
+  const { rows: existing } = await read(config, true)
   let sent = 0
   for (const order of orders) {
     if (order.item === 'Bicycle helmet' && !includeHelmet) continue
     if (existing.includes(order)) continue
-    const response = await messages(config, order)
+    const response = await messages(config, receipt(order))
     if (!response.message_id) throw new Error('Missing delivery confirmation')
     sent++
   }
   return sent
 }
 
+// Opt-in CLI batch. All examples go to the same dedicated demo inbox.
+const dailyExamples = [
+  ['Snowcap Mobile · December phone bill', 'Monthly plan $32.00. Taxes and fees $2.50. Total $34.50.'],
+  ['Pine Valley Power · Electricity bill for November', '340 kWh at $0.15 plus an $8 service fee. Total $59.00.'],
+  ['Spruce Street Library · Two books due next week', 'The Mitten on the Moon and A Pinecone for Winter are due December 18.'],
+  ['Holly Lane Grocer · Your market receipt', 'Clementines, cinnamon sticks and baking chocolate. Total $11.50.'],
+  ['Winter Post · Parcel ready for pickup', 'Your parcel is at the neighborhood counter through December 16.'],
+  ['Grok Bot subscription · December summary', 'Monthly workspace plan. Illustrative total $20.00. Fictional pricing.'],
+].map(([name, body], i) => ({
+  subject: '[Demo] ' + name,
+  text: 'DAILY-' + (201 + i) + ' | ' + name + '\n\n' + body + '\n\nFictional example. No payment or action required.',
+}))
+const dailyBatch = [...railwayOrders.map(receipt), ...dailyExamples]
+
+export async function seedDaily(config: MailConfig) {
+  const { subjects, total } = await read(config, true)
+  const missing = dailyBatch.filter(example => !subjects.has(example.subject))
+  if (total + missing.length > 50) throw new Error('Insufficient space in demo receipt list')
+  for (const example of missing) {
+    const result = await messages(config, { ...example, labels: [label, 'bni-daily'] })
+    if (!result.message_id) throw new Error('Missing delivery confirmation')
+  }
+  return missing.length
+}
+
+export async function dailyDelivered(config: MailConfig) {
+  const { subjects, railwayItems } = await read(config)
+  return railwayItems.length === railwayOrders.length && dailyBatch.every(example => subjects.has(example.subject))
+}
+
 export function createMailbox(config = mailConfig()) {
-  type Snapshot = { snapshotId: string; checkedAt: number; items: string[] }
-  let current: Snapshot | undefined
-  let pending: Promise<Snapshot> | undefined
+  let current: ReceiptSnapshot | undefined
+  let pending: Promise<ReceiptSnapshot> | undefined
 
   async function refresh(force = false) {
     if (!config) throw new Error('AgentMail unavailable')
     if (!force && current && Date.now() - current.checkedAt < 5_000) return current
     if (!pending) {
-      pending = read(config).then(rows => {
+      pending = read(config).then(({ rows, railwayItems, ignoredDaily }) => {
         const items = rows.map(row => row.item)
+        // A train receipt or everyday message must never change Holly's job history.
         const snapshotId = current && current.items.join() === items.join() ? current.snapshotId : randomUUID()
-        current = { snapshotId, checkedAt: Date.now(), items }
+        current = { snapshotId, checkedAt: Date.now(), items,
+          ...(railwayItems.length ? { railwayItems } : {}),
+          ...(ignoredDaily ? { ignoredDaily } : {}),
+        }
         return current
       }).finally(() => { pending = undefined })
     }

@@ -16,7 +16,7 @@ import { createHollySchedule } from './hollySchedule.ts'
 import { createStripeCheckout } from './stripe.ts'
 
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
-const codes = { accepted: 200, rejected: 502, unknown: 504 }
+const codes = { accepted: 200, rejected: 502, unknown: 504, disconnected: 503 }
 type Outcome = keyof typeof codes
 type Hook = { url: string; key: string }
 type Receipt = { created: number; body: string; result: Promise<Outcome> }
@@ -192,10 +192,11 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     const launcher = available && process.env.BNI_BOT_LAUNCHER === '1password' ? '1password' : undefined
     res.json({ available, launcher })
   })
-  router.get('/team', (req, res) => {
+  router.get('/team', async (req, res) => {
     const available = localHost(req) && replies.active && Boolean(webhook() && webhook('HOLLY') && webhook('SCOUT'))
     const launcher = available && process.env.BNI_BOT_LAUNCHER === '1password' ? '1password' : undefined
-    res.json({ available, launcher, agentMail: available && mailbox.configured || undefined })
+    const connected = req.query.check === 'receiver' ? available && await replies.verifyTunnel() : undefined
+    res.json({ available, launcher, connected, agentMail: available && mailbox.configured || undefined })
   })
   const schedule = createHollySchedule(mailbox, async (requestId, snapshotId) => {
     const job = packet(requestId, { kind: 'holly', requestId, snapshotId }, quotes, store, mailbox)
@@ -325,16 +326,18 @@ export function createRoutines(readListing = getProduct, replies = createReplies
       if (recent >= 12 || receipts.size >= 180) return { code: 429, status: 'limited' }
       const replyUrl = replies.open(requestId, assignment.kind)
       if (!replyUrl) return { code: 503, status: 'unavailable' }
-      // Save the in-flight promise before yielding. An interrupted client and a
-      // concurrent duplicate both receive the original outcome for this ID.
-      receipt = { created: now, body, result: deliver(hook, JSON.stringify({ ...assignment, replyUrl })) }
+      // Store the probe and dispatch as one promise. Concurrent duplicate
+      // clicks must perform at most one billable request per reference.
+      const result = replies.verifyTunnel().then((connected): Outcome | Promise<Outcome> =>
+        connected && replies.active ? deliver(hook, JSON.stringify({ ...assignment, replyUrl })) : 'disconnected')
+      receipt = { created: now, body, result }
       receipts.set(requestId, receipt)
       setTimeout(() => {
         if (receipts.get(requestId) === receipt) receipts.delete(requestId)
       }, receiptLifetime).unref()
     }
     const status = await receipt.result
-    if (status === 'rejected') replies.reject(requestId)
+    if (status === 'rejected' || status === 'disconnected') replies.reject(requestId)
     return { code: codes[status], status }
   }
   const invalid: ErrorRequestHandler = (_error, _req, res, _next) => {

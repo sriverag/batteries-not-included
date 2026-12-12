@@ -4,6 +4,21 @@ export const demoOrders = [
   { id: 'BNI-103', item: 'Bicycle helmet', shop: 'Evergreen Cycles', price: '$24.99' },
 ]
 
+// These receipts inform a local gift suggestion only. Holly’s live routine
+// and the original CLI seeder still use the bicycle catalog above.
+export const railwayOrders = [
+  { id: 'BNI-104', item: 'Wooden train track', shop: 'Cedar & Pine Toys', price: '$18.00' },
+  { id: 'BNI-105', item: 'Railway bridge', shop: 'Maple Playroom', price: '$12.00' },
+]
+
+export type ReceiptSnapshot = {
+  snapshotId: string
+  checkedAt: number
+  items: string[]
+  railwayItems?: string[]
+  ignoredDaily?: number
+}
+
 // Fictional baskets from other shoppers, separate from the shopper’s receipts.
 const baskets = [
   ['Bicycle', 'Bike light', 'Bicycle helmet'],

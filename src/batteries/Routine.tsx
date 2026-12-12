@@ -16,6 +16,7 @@ const messages = {
   interrupted: ['No answer yet', 'We couldn’t verify a reply. Gizmo may still be working. We haven’t sent another request.'],
   unreadable: ['Couldn’t verify the list', 'Gizmo’s answer was incomplete or didn’t match this gift. No shopping list was saved.'],
   rejected: ['Request declined', 'Check the routine and its webhook settings in Grok Bot.'],
+  disconnected: ['Reply tunnel unavailable', 'No request was sent. Check the reply tunnel in the 1Password panel before trying again.'],
   unavailable: ['Routine unavailable', 'Check your server configuration or run the simulation.'],
   invalid: ['Request blocked', 'Check the gift and budget on the host computer.'],
   limited: ['Too many requests', 'Wait a moment before starting another request.'],
@@ -79,7 +80,7 @@ export function useRoutine() {
           })
           const reply = await response.json()
           if (response.status === 200 && reply?.requestId === requestId && reply.status === 'accepted') return 'accepted'
-          if (!response.ok && ['expired', 'rejected', 'unavailable', 'invalid', 'limited'].includes(reply?.status)) return reply.status
+          if (!response.ok && ['expired', 'rejected', 'unavailable', 'invalid', 'limited', 'disconnected'].includes(reply?.status)) return reply.status
           return 'unknown'
         }).catch(() => 'unknown' as const)
         show(status)

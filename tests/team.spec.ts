@@ -12,6 +12,7 @@ async function openTeam(page: Page, baseURL: string, options: {
   uncertain?: boolean
   pending?: boolean
   inbox?: () => string[] | undefined
+  railway?: () => string[]
 } = {}) {
   const posts: { requestId: string; kind: string }[] = []
   const unexpected: string[] = []
@@ -27,7 +28,8 @@ async function openTeam(page: Page, baseURL: string, options: {
         }
         if (pathname === '/api/routines/team/receipts' && options.inbox) {
           const items = options.inbox()
-          return items ? route.fulfill({ json: { snapshotId: 'receipt-snapshot', items, checkedAt: Date.now() } })
+          return items ? route.fulfill({ json: { snapshotId: 'receipt-snapshot', items, checkedAt: Date.now(),
+            ...(options.railway && { railwayItems: options.railway(), ignoredDaily: 6 }) } })
             : route.fulfill({ status: 502, json: { status:'unavailable' } })
         }
         if (pathname === '/api/routines/team/schedule' && options.inbox) {
@@ -176,6 +178,28 @@ test('AgentMail auto-refreshes in live mode, asks once and presents the pairing 
   await page.clock.fastForward(31_000)
   expect(reads).toBe(2)
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
+  expect(unexpected).toEqual([])
+})
+
+test('the private railway pairing appears only with both receipts and never runs a Bot', async ({ page, baseURL }) => {
+  const railway = ['Wooden train track']
+  const { button, posts, unexpected } = await openTeam(page, baseURL!, {
+    inbox: () => ['Bicycle', 'Bike light'], railway: () => railway,
+  })
+  const link = page.getByRole('link', { name: 'Watch the red train demo' })
+  await button('Live Grok Bots').click()
+  await expect(page.getByText('Wooden train track')).toBeVisible()
+  await expect(link).toHaveCount(0)
+  railway.push('Railway bridge')
+  await button('Refresh').click()
+  await expect(page.getByText('4 receipts from AgentMail')).toBeVisible()
+  await expect(page.getByText('Railway bridge')).toBeVisible()
+  await expect(page.getByText(/Skipped 6 everyday messages/)).toBeVisible()
+  await expect(page.getByText(/Local gift idea/)).toBeVisible()
+  await expect(link).toHaveAttribute('href', '#story')
+  await button('Local replay').click()
+  await expect(page.getByText('Railway bridge')).toHaveCount(0)
+  expect(posts).toEqual([])
   expect(unexpected).toEqual([])
 })
 

@@ -9,7 +9,7 @@ import { waitForResult } from './waitForResult'
 import { Affinity } from './Affinity'
 import { HollySchedule } from './HollySchedule'
 import { Pay, readCheckout } from './Pay'
-import { demoOrders } from '../../shared/affinity'
+import { demoOrders, railwayOrders, type ReceiptSnapshot } from '../../shared/affinity'
 import './team.css'
 
 const team = ['Holly', 'Scout', 'Gizmo']
@@ -17,20 +17,20 @@ const duties = ['Gift ideas', 'Checkout', 'Manual check']
 const train = products.lillabo.url
 const money = (cents: number) => '$' + (cents / 100).toFixed(2)
 type Step = 'history' | 'basket' | 'checkout' | 'order' | 'list' | 'supplies'
-type Pending = { ref: string; state: 'sending' | 'accepted' | 'unknown' | 'rejected' | 'unverified' | 'unavailable' }
+type Pending = { ref: string; state: 'sending' | 'accepted' | 'unknown' | 'rejected' | 'unverified' | 'unavailable' | 'disconnected' }
 const activity = [
   'Holly is checking the wish list against past purchases.',
   'Scout is comparing in-stock offers for the gifts you chose.',
   'Gizmo is checking IKEA’s instructions for anything missing from the box.',
 ]
 const failures: Partial<Record<Pending['state'], string>> = {
+  disconnected: 'The reply tunnel is unavailable. No job was sent. Check the connection in the 1Password panel.',
   rejected: 'The routine declined this request. Check its settings before starting over.',
   unverified: 'The answer didn’t match the request or its sources. The team stopped here.',
   unavailable: 'The team couldn’t retrieve the answer. Check the routine before sending again.',
 }
 type Extras = { items: string[]; links: string[]; note: string }
 type Rows = ReadonlyArray<(typeof shops)[number]>
-type Inbox = { snapshotId: string; checkedAt: number; items: string[] }
 const pair = '2 × AAA (HR03) 1.2 V batteries'
 
 function Recommendations({ idea, rows, extras }: { idea: ReturnType<typeof parseHolly>; rows: Rows; extras: Extras }) {
@@ -54,8 +54,13 @@ function Recommendations({ idea, rows, extras }: { idea: ReturnType<typeof parse
   </section>
 }
 
+function verifiedItems(items: unknown, catalog: typeof demoOrders) {
+  return Array.isArray(items) && new Set(items).size === items.length &&
+    items.every(item => catalog.some(order => item === order.item))
+}
+
 function useReceipts(enabled: boolean, watching: boolean) {
-  const [inbox, setInbox] = useState<Inbox | 'error'>()
+  const [inbox, setInbox] = useState<ReceiptSnapshot | 'error'>()
   const [revision, refresh] = useState(0)
   useEffect(() => {
     if (!enabled) { setInbox(undefined); return }
@@ -69,8 +74,13 @@ function useReceipts(enabled: boolean, watching: boolean) {
             cache: 'no-store', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
           })
           if (!res.ok) throw new Error('Receipt lookup unavailable')
-          const data: Inbox = await res.json()
-          if (!data.snapshotId || !Array.isArray(data.items)) throw new Error('Incomplete receipt lookup')
+          const data: ReceiptSnapshot = await res.json()
+          if (typeof data.snapshotId !== 'string' || !data.snapshotId || !Number.isFinite(data.checkedAt) ||
+            !verifiedItems(data.items, demoOrders) ||
+            (data.railwayItems !== undefined && !verifiedItems(data.railwayItems, railwayOrders)) ||
+            (data.ignoredDaily !== undefined && (!Number.isSafeInteger(data.ignoredDaily) || data.ignoredDaily < 0))) {
+            throw new Error('Incomplete receipt lookup')
+          }
           return data
         })
         if (!signal.aborted) setInbox(result)
@@ -137,6 +147,9 @@ export function Team({ visible = true }: { visible?: boolean }) {
   const snapshot = tracking && inbox && inbox !== 'error' ? inbox : undefined
   const ready = !tracking || (snapshot?.items.includes('Bicycle') && snapshot.items.includes('Bike light'))
   const owned = tracking ? Boolean(snapshot?.items.includes('Bicycle helmet')) : sampleOwned
+  const railway = railwayOrders.filter(order => snapshot?.railwayItems?.includes(order.item))
+  const receipts = [...demoOrders.filter(order => publicDemo ? owned || order.item !== 'Bicycle helmet' :
+    snapshot?.items.includes(order.item)), ...railway]
 
   useEffect(() => () => activeJob.current?.abort(), [])
   useEffect(() => {
@@ -234,11 +247,12 @@ export function Team({ visible = true }: { visible?: boolean }) {
         const result = await res.json()
         if (result.requestId !== requestId) return 'unknown' as const
         if (res.status === 200 && result.status === 'accepted') return 'accepted' as const
+        if (res.status === 503 && result.status === 'disconnected') return 'disconnected' as const
         return result.status === 'unknown' ? 'unknown' as const : 'rejected' as const
       }).catch(() => 'unknown' as const)
       if (signal.aborted) return
       setPending({ ref, state })
-      if (state === 'rejected') return
+      if (state === 'rejected' || state === 'disconnected') return
       // An uncertain POST might already have spent a credit. Only poll its original ID.
       const answer = await waitForResult(requestId, signal)
       if (!signal.aborted) applyReply(answer, ref)
@@ -324,12 +338,12 @@ export function Team({ visible = true }: { visible?: boolean }) {
           {failure && step === 'list' && submit('Review locally', () => reviewSupplies(cart(false, true)))}
         </> : <>
           {step === 'history' && <>
-            <p className="hook">{tracking ? 'Holly checks what’s frequently bought together and skips gifts already on your receipts.'
+            <p className="hook">{tracking ? 'Holly checks your bicycle receipts for gifts that go together and skips anything you already own.'
               : 'Holly looks for a gift that goes with a recent purchase.'}</p>
             {tracking ? <div className="team-mail">
               <div role="status">{inbox === 'error' ? 'Can’t read AgentMail. Check the inbox connection.'
                 : !snapshot ? 'Checking AgentMail…' : !ready ? 'Waiting for the bicycle and bike light demo receipts.'
-                : snapshot.items.length + ' receipts from AgentMail'}</div>
+                : receipts.length + ' receipts from AgentMail'}</div>
               <button type="button" className="bare" onClick={() => Sentry.startSpan({ op:'ui.click', name:'Refresh demo receipts' }, retry)}>Refresh</button>
             </div> : <label className="owned"><input type="checkbox" checked={owned} onChange={e => setOwned(e.target.checked)} />Helmet already purchased</label>}
             {live && hasMail && <button className="bare team-source" type="button" onClick={() => setUseSample(!useSample)}>
@@ -385,11 +399,16 @@ export function Team({ visible = true }: { visible?: boolean }) {
             <div className="slip-title"><b>{tracking ? 'AgentMail' : 'Past purchases'}</b>{tracking ? <Mail/> : <ShoppingBasket/>}</div>
             {tracking || publicDemo ? <>
               <div className="slip-time">{publicDemo ? 'AGENTMAIL · SAMPLE RECEIPTS' : 'RECEIPTS'}{snapshot && ' · ' + new Date(snapshot.checkedAt).toLocaleTimeString('en-US')}</div>
-              {demoOrders.filter(order => publicDemo ? owned || order.item !== 'Bicycle helmet' : snapshot?.items.includes(order.item)).map(order =>
+              {receipts.map(order =>
                 <div className="team-row" key={order.id}>
                   <div><b>{order.item}</b><strong>{order.price}</strong></div>
                   <small>{order.shop} · {order.id}</small>
                 </div>)}
+              {railway.length === railwayOrders.length && <div className="team-row">
+                <small>Local gift idea · A red toy train goes with the wooden track and bridge.</small>
+                <a className="bare team-story" href="#story"><CirclePlay size={19}/> Watch the red train demo</a>
+              </div>}
+              {!!snapshot?.ignoredDaily && <small>Skipped {snapshot.ignoredDaily} everyday {snapshot.ignoredDaily === 1 ? 'message' : 'messages'}. </small>}
               {tracking && fresh && <small>Purchase history refreshes every 30 seconds.</small>}
             </> : <>
               <div className="slip-time">FICTIONAL SHOPPER</div>

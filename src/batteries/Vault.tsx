@@ -6,14 +6,17 @@ import { trace } from '../monitoring'
 export function Vault({ publicDemo }: { publicDemo: boolean }) {
   const [team, setTeam] = useState<boolean>()
   const [mail, setMail] = useState(false)
+  const [connected, setConnected] = useState<boolean>()
   function checkSetup() {
+    setConnected(undefined)
     void Sentry.startSpan({ op: 'ui.click', name: 'Show 1Password integration' }, () =>
       trace('GET /api/routines/team', async () => {
-        const response = await fetch('/api/routines/team', { cache: 'no-store', signal: AbortSignal.timeout(4000) })
+        const response = await fetch('/api/routines/team?check=receiver', { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(7500) })
         const config = response.ok && await response.json()
         setTeam(config.available === true && config.launcher === '1password')
         setMail(config.agentMail === true)
-      }).catch(() => setTeam(false)))
+        setConnected(config.connected === true)
+      }).catch(() => { setTeam(false); setMail(false); setConnected(false) }))
   }
   return <details className="vault" onToggle={event => { if (!publicDemo && event.currentTarget.open) checkSetup() }}
     onKeyDown={event => { if (event.key === 'Escape') {
@@ -30,6 +33,7 @@ export function Vault({ publicDemo }: { publicDemo: boolean }) {
       </> : <>
       <p>The 1Password CLI loads each Bot’s webhook URL and key from a single Environment when the server starts.</p>
       <div aria-live="polite">
+        <p>{connected == null ? 'Checking reply tunnel…' : connected ? 'Reply tunnel verified' : 'Couldn’t verify the reply tunnel.'}</p>
         {team == null ? 'Checking configuration…' : (team ? ['Holly','Scout','Gizmo'] : ['Gizmo']).map(name =>
           <div key={name}><Check size={16}/><b>{name}</b> Credentials loaded</div>)}
         {team && mail && <div><Check size={16}/><b>AgentMail</b> Credentials loaded</div>}
