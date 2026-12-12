@@ -1,0 +1,27 @@
+.list .primary.send-purchaser {
+  flex: 0 1 auto;
+  padding: .65em 1em;
+  font-size: clamp(16px, 4cqw, 22px);
+  text-align: left;
+}
+.purchaser {
+  background: var(--cream);
+  color: var(--ink);
+  width: min(92vw, 510px);
+  max-height: 90svh;
+  padding: clamp(18px, 4vw, 32px);
+  border: 2px solid;
+  font-size: clamp(16px, 3.7vw, 19px);
+}
+.purchaser::backdrop { background: rgb(10 30 25 / .64) }
+.purchase-head { display: flex; align-items: center; justify-content: space-between }
+.purchase-head h2 { margin: 0; line-height: 1; letter-spacing: -.04em }
+.purchase-head button { min-height: 44px; min-width: 44px; justify-content: center }
+.purchaser p { margin: .7em 0 1em }
+.purchaser [role=status] { display: flex; gap: .6em; font-weight: 700 }
+.purchaser .spinner { flex-shrink: 0; margin-top: .2em }
+.purchase-row { display: grid; grid-template-columns: 1fr auto; border-top: 1px dashed; padding: .55em 0; gap: .2em }
+.purchase-row span { font-family: var(--mono) }
+.purchaser .primary { justify-content: center; margin-top: 1em; width: 100%; min-height: 52px; font-size: 1.1em }
+.purchaser .bare { margin: .4em auto 0 }
+.purchaser [role=alert] { font-weight: 750 }

@@ -1,0 +1,58 @@
+.gift-team { flex: 1; display: flex; flex-direction: column }
+.team-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: clamp(14px, 3vh, 30px) 0 0;
+  padding: 0;
+  border: 2px solid;
+  list-style: none;
+}
+.team-track li { display: flex; align-items: center; gap: .65em; padding: .75em 5% }
+.team-track li + li { border-left: 2px solid var(--ink) }
+.team-track li[aria-current] { color: var(--paper); background: var(--ink) }
+.team-track li[aria-current] span { color: var(--gold) }
+.team-track span { display: grid; place-items: center; width: 21px; font: 500 14px var(--mono) }
+.team-track b { font-size: clamp(19px, 2vw, 28px); letter-spacing: -.04em; line-height: 1.15 }
+.team-track small { margin-left: auto; font-size: clamp(13px, 1.3vw, 18px); font-weight: 650 }
+.gift-team main { padding-bottom: 1vh }
+.gift-team .display { font-size: min(13cqw, 83px); line-height: .95; letter-spacing: -.06em; text-wrap: balance }
+.gift-team .hook { font-size: clamp(17px, 4.6cqw, 26px); margin: .75em 0; overflow-wrap: anywhere }
+.gift-team .hook b { font: 500 .9em var(--mono) }
+.gift-team .owned { font-size: clamp(16px, 3.8cqw, 20px); line-height: 1.25 }
+.gift-team .store-slip .owned input:checked + span { text-decoration: line-through var(--red) 2px }
+.gift-team .primary { width: 100%; margin-top: .55em; min-height: clamp(48px, 11cqw, 67px) }
+.gift-team .copy > small { display: block; margin-top: .6em; font-size: clamp(14px, 3.1cqw, 17px) }
+.team-tools, .team-tools [role=group] { display: flex; align-items: center }
+.team-tools { justify-content: space-between; gap: 8px; margin-bottom: 1em }
+.team-tools .eyebrow { margin: 0 }
+.team-tools .bare { font-size: 15px; white-space: nowrap }
+.team-tools [role=group] { border: 2px solid; width: fit-content }
+.team-tools [aria-pressed] { font-size: clamp(14px, 3.4cqw, 18px); min-height: 40px; font-weight: 800; padding: .45em .8em }
+.team-tools [aria-pressed=true] { color: var(--cream); background: var(--ink) }
+.gift-team .copy details { border-top: 1px dashed; padding-top: .6em; margin-top: 1em }
+.gift-team summary { font-weight: 750; cursor: pointer; margin-bottom: .8em }
+.team-wait { display: flex; align-items: center; gap: .6em; font-weight: 700 }
+.team-wait .spinner { flex-shrink: 0 }
+.team-story { margin-top: .45em; color: inherit; width: fit-content }
+.gift-team .store-slip { overflow-wrap: anywhere }
+.team-line, .team-row { border-top: 1px dashed; padding: .72em 0; font-weight: 750 }
+.team-line { display: flex; gap: .7em; align-items: center }
+.team-line svg { flex-shrink: 0; color: var(--red) }
+.team-row > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px }
+.team-row > small { display: block; margin-top: .3em; font-weight: 500 }
+.team-row small:first-of-type { font-weight: 800 }
+.gift-team .slip-time { margin: 1.4em 0 .65em }
+.gift-team .store-slip .bare { font-size: .86em; color: inherit }
+.gift-team .slip-title { margin-bottom: .5em }
+@media (max-width: 760px), (max-width: 1024px) and (max-aspect-ratio: 4/5) {
+  .team-track li { flex-direction: column; padding: 8px 2px; gap: 3px; text-align: center }
+  .team-track span { font-size: 12px; height: 16px }
+  .team-track b { font-size: 17px }
+  .team-track small { margin: 0; font-size: clamp(11px, 3.2vw, 13px) }
+  .team-tools { margin-bottom: 12px }
+  .team-tools .eyebrow { font-size: 11px }
+  .gift-team .display { font-size: min(11.7cqw, 48px) }
+  .gift-team .hook { margin-block: .55em }
+  .gift-team .store-slip .slip-time { margin-block: .9em .5em }
+  .gift-team .team-line { padding: .55em 0 }
+}

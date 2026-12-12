@@ -1,0 +1,63 @@
+.manual .display { font-size: min(13cqw, 87px); line-height: .95; letter-spacing: -.06em }
+.manual .hook { margin: .8em 0 1em; font-size: clamp(17px, 4.5cqw, 26px) }
+.manual .primary { width: 100% }
+.manual-input { display: block; font-size: clamp(16px, 3.7cqw, 19px); font-weight: 800 }
+.manual-input input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 2px solid;
+  border-radius: 0;
+  padding: .86em;
+  font: 500 clamp(16px, 3.5cqw, 20px)/1.35 'DM Sans Variable', sans-serif;
+  color: var(--ink);
+  background: var(--cream);
+}
+.manual input::placeholder { color: #6f6450 }
+.manual-examples { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1em; margin: .1em 0 .9em }
+.manual-examples button { min-height: 42px; font-weight: 750; font-size: clamp(14px, 3.4cqw, 18px); text-decoration: underline; text-underline-offset: .22em }
+.manual-examples button:hover, .manual-examples button[aria-pressed="true"] { text-decoration-thickness: 3px }
+.manual .manual-slip { overflow-wrap: anywhere; container-type: inline-size }
+.manual-slip .slip-title { padding-bottom: .5em; border-bottom: 2px solid; margin-bottom: .7em }
+.manual-slip .slip-title b { letter-spacing: -.045em; font-size: 1.65em; line-height: 1.1 }
+.manual-slip .slip-title svg { width: 1.7em; height: 1.7em; flex-shrink: 0 }
+.manual-steps li { display: flex; gap: .7em; padding-block: .85em; align-items: center; font-weight: 700 }
+.manual-steps li:first-child { border-top: none; padding-top: 0 }
+.manual-steps li svg { flex-shrink: 0 }
+.copy .gizmo-result { overflow-wrap: anywhere; white-space: pre-line }
+.copy [role="status"] p .spinner { display: inline-block; margin-right: .55em; vertical-align: middle }
+.manual-slip h2 { font-size: 1.2em; letter-spacing: -.035em; line-height: 1.12; margin: .5em 0 }
+.manual-slip p { font-size: .95em; margin: .65em 0 1em }
+.manual-slip li { border-top: 1px dashed }
+.manual-slip li:last-child { border-bottom: 1px dashed }
+.manual-slip .owned { padding: .6em 0; line-height: 1.35 }
+.manual-slip .owned input:checked + span { text-decoration: line-through var(--red) 2px }
+.manual-source { font-size: .85em; margin: 1em 0 .5em }
+.manual-source a { display: block; width: fit-content; color: inherit; text-underline-offset: .15em; font-weight: 750; margin-bottom: .2em }
+.manual-source a svg { vertical-align: text-bottom }
+.manual .items b { min-width: 0; overflow-wrap: anywhere; text-align: end; margin-left: .5em }
+@media print {
+  .wrap:has(.manual) header, .manual .copy, .manual button { display: none }
+  .manual { display: block }
+  .manual .manual-slip { width: 100%; mask: none; padding: 0; background: white }
+  .manual-slip a::after { content: ' ' attr(href); display: block }
+}
+.manual .manual-reuse {
+  width: 100%;
+  justify-content: center;
+  min-height: 52px;
+  color: var(--cream);
+  background: var(--ink);
+  text-decoration: none;
+  padding: 8px;
+  font-size: clamp(15px, 4cqw, 20px);
+}
+.manual .manual-reuse:hover { background: var(--cream); color: var(--ink) }
+.manual-library, .manual-notice { margin-top: 1em; font-size: clamp(15px, 3.7cqw, 18px) }
+.manual-library { border-top: 2px solid var(--ink) }
+.manual-library summary { padding: .75em 0; cursor: pointer; font-weight: 850 }
+.manual-library li { display: flex; justify-content: space-between; gap: 1em; border-top: 1px dashed }
+.manual-library li button:first-child { display: grid; text-align: left; padding-block: .6em; gap: .2em; overflow-wrap: anywhere; min-width: 0 }
+.manual-library li button:first-child:hover b { text-decoration: underline }
+.manual-library small { font-family: var(--mono) }
+.manual-notice { font-weight: 750 }

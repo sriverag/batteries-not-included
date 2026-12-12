@@ -1,0 +1,22 @@
+{
+  "giftId": "earpods",
+  "recipient": "Leo",
+  "wish": "Wired EarPods for my new USB-C phone.",
+  "budget": 30,
+  "deadline": "Dec 24",
+  "haveExtra": false,
+  "outage": false,
+  "offer": {
+    "name": "Wired EarPods",
+    "price": 19,
+    "extra": "USB-C adapter",
+    "extraPrice": 9,
+    "box": "One pair of wired EarPods with a 3.5 mm plug. No adapter.",
+    "fit": "The recipient's USB-C phone requires an audio adapter for the 3.5 mm plug. The offered USB-C adapter supports 3.5 mm audio.",
+    "stock": {
+      "gift": true,
+      "extra": true
+    },
+    "pickup": "Dec 24"
+  }
+}

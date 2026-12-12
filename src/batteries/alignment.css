@@ -1,0 +1,53 @@
+/* Keep the whole label vertically centered in its hit area, while lining up
+   siblings at the top of the label, even when the text takes several lines. */
+:is(.primary, .bare, .catalog-switch, .watch-story):has(> svg),
+.store-line a, .manual-source a {
+  display: grid;
+  grid-auto-flow: column;
+  align-content: center;
+  align-items: start;
+}
+:is(.bare, .watch-story):has(> svg), .store-line a, .manual-source a { justify-content: start }
+.watch-story { grid-template-columns: auto 1fr auto; text-align: left }
+.store-line a, .manual-source a { gap: .2em }
+.store-line a { justify-self: start }
+.manual-steps li, .team-wait, .team-line, .story-line, .story-stamp,
+.story-compare > div, .vault aside > div > div, .purchaser [role=status],
+.slip-title:has(> svg), .purchase-head, .checks li {
+  align-items: start;
+}
+.checks li { align-content: center }
+.purchase-head h2 { padding-block: max(0px, (44px - 1lh) / 2) }
+.copy [role=status] p:has(> .spinner) { display: flex; gap: .55em }
+.copy [role=status] p .spinner, .purchaser .spinner { margin: 0 }
+
+/* Shift each icon's center to half a line from the row top. Individual
+   translate leaves the spinner's rotation and reduced-motion rules intact. */
+:is(.primary, .bare, .catalog-switch, .watch-story, .store-line a, .manual-source a,
+    .manual-steps li, .team-line, .story-line, .story-stamp, .slip-title,
+    .vault aside > div > div, .checks li) > svg,
+:is(.checks li, .team-wait, .purchaser [role=status], .copy [role=status] p) > .spinner {
+  flex: none;
+  transform-box: border-box;
+  translate: 0 calc(.5lh - 50%);
+}
+.slip-title > svg { font-size: 1.35em }
+.manual-slip .slip-title > svg { font-size: 1.65em; line-height: 1.1; width: 1.03em; height: 1.03em }
+
+/* Small screens stack navigation icons above their labels. */
+@media (width > 760px) and (aspect-ratio > 4/5), (width > 1024px) {
+  nav button, .team-track li {
+    display: grid;
+    grid-auto-flow: column;
+    align-content: center;
+    align-items: start;
+  }
+  .team-track li { grid-template-columns: auto 1fr auto }
+  .team-track span { height: calc(1.15 * clamp(19px, 2vw, 28px)) }
+  nav button > span:not(:has(svg)) { align-self: center }
+  nav button > svg, nav button > span:has(svg) {
+    font: inherit;
+    transform-box: border-box;
+    translate: 0 calc(.5lh - 50%);
+  }
+}

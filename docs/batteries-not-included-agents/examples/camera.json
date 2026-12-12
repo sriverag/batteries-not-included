@@ -1,0 +1,22 @@
+{
+  "giftId": "camera",
+  "recipient": "June",
+  "wish": "A camera that prints pictures on the spot.",
+  "budget": 85,
+  "deadline": "Dec 24",
+  "haveExtra": false,
+  "outage": false,
+  "offer": {
+    "name": "Instant camera",
+    "price": 69,
+    "extra": "10 film sheets",
+    "extraPrice": 12,
+    "box": "Camera and strap included. No film.",
+    "fit": "The camera accepts mini instant film. The pack contains ten mini film sheets.",
+    "stock": {
+      "gift": true,
+      "extra": true
+    },
+    "pickup": "Dec 24"
+  }
+}

@@ -1,0 +1,79 @@
+.manual-product { font-size: .9em; overflow-wrap: anywhere }
+.catalog-tools { display: flex; align-items: center; gap: 10px }
+header:has(.catalog-switch) { flex-wrap: wrap }
+.catalog-switch {
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  border: 2px solid;
+  padding: 8px 14px;
+}
+.catalog-switch:hover { color: var(--red); background: var(--cream) }
+.real-products .display { font-size: clamp(40px, 13cqw, 80px); line-height: .95; text-wrap: balance }
+.real-products .hook { margin: .8em 0 }
+.real-products .owned { margin-bottom: 1em; font-size: clamp(16px, 3.9cqw, 21px) }
+.store-slip {
+  --paper-edge: 14px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(90%, 540px);
+  justify-self: center;
+  padding: clamp(20px, 3vw, 42px);
+  background: var(--cream);
+  border-block: 8px solid transparent;
+  mask: conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) bottom / 14px 8px repeat-x,
+    conic-gradient(from 135deg at top, #000 90deg, transparent 0) top / 14px 8px repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - var(--paper-edge)) no-repeat;
+  font-size: clamp(16px, 1.5vw, 22px);
+  font-variant-numeric: tabular-nums;
+}
+@media screen {
+  .store-slip {
+    background:
+      linear-gradient(var(--gold), var(--gold)) center 5px / calc(100% - 32px) 2px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) center bottom 5px / calc(100% - 32px) 2px no-repeat,
+      var(--cream);
+  }
+  .slip-title b, .slip-total strong { color: var(--red) }
+}
+.slip-title, .slip-total { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.slip-title b { font-size: 1.35em; font-weight: 950; letter-spacing: -.04em }
+.slip-title .bare { font-size: 15px; min-height: 40px }
+.slip-time { font: 500 14px/1.4 var(--mono); margin-bottom: 1.2em }
+.store-line { border-top: 1px dashed; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: .75em 0 }
+.store-line a { color: inherit; font-weight: 750; letter-spacing: -.03em; text-underline-offset: .16em }
+.store-line a:hover { text-decoration-thickness: 2px }
+.store-line svg { vertical-align: middle }
+.store-line b { font: 500 1em/1.45 var(--mono) }
+.store-slip small { display: block; font-size: .8em }
+.slip-total { border-top: 2px solid; padding: .45em 0; font-size: 1.25em; letter-spacing: -.04em }
+.slip-total strong { font-weight: 950 }
+.store-slip details { margin-top: 1em; font-size: .86em }
+.store-slip summary { cursor: pointer; font-weight: 800; padding-block: 5px }
+nav.store-choices { grid-template-columns: repeat(4, 1fr) }
+.store-choices button { font-size: clamp(16px, 1.65vw, 26px); padding-inline: 8px; gap: .5em }
+@media (max-width: 1130px) {
+  header:has(.catalog-switch) { gap: 12px }
+  .store-slip { width: 100% }
+  .catalog-switch { padding: 6px 9px; font-size: 14px }
+  header:has(.catalog-switch) .simulation::before { display: none }
+}
+@media (max-width: 900px) {
+  .catalog-tools { width: 100%; order: 2 }
+  .catalog-switch { flex: 1; justify-content: center }
+}
+@media (max-width: 760px), (max-width: 1024px) and (max-aspect-ratio: 4/5) {
+  .catalog-tools { width: 100%; order: 2; gap: 6px }
+  .catalog-switch { flex: 1; justify-content: center; padding-inline: 4px }
+  header:has(.catalog-switch) { gap: 8px }
+  header:has(.catalog-switch) .simulation { display: none }
+  .catalog-switch { font-size: 13px; min-height: 38px; gap: 4px }
+  .catalog-switch svg { display: none }
+  .store-slip { padding: 16px 18px }
+  .slip-time { margin-bottom: .75em; font-size: 13px }
+  .slip-title .bare { font-size: 13px }
+  .store-line { padding: .6em 0 }
+  .real-products .owned { margin-bottom: .35em }
+  .store-choices button { padding: 10px 3px; font-size: 14px; gap: 6px; line-height: 1.1 }
+  .store-choices svg { height: 19px }
+}

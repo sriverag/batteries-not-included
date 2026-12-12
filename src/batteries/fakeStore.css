@@ -1,0 +1,16 @@
+.practice-store .copy > small { display: block; margin-top: .8em; font-size: clamp(14px, 3.4cqw, 17px) }
+.practice-store .primary { width: 100%; margin-top: .8em }
+.practice-store .hook { margin: .7em 0; font-size: clamp(18px, 4.6cqw, 26px) }
+.practice-store .store-slip { width: min(100%, 635px); font-size: clamp(16px, 1.3vw, 20px) }
+.practice-store .slip-time { margin: .5em 0 1em }
+.practice-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .7em; padding: .65em 0; border-top: 1px dashed }
+.practice-item .owned { min-height: 0; cursor: pointer; line-height: 1.35 }
+.practice-item .owned:has(:disabled) { opacity: .55; cursor: not-allowed }
+.practice-item .owned span, .practice-item b { overflow-wrap: anywhere }
+.practice-item strong { font: 500 .95em/1.45 var(--mono) }
+.practice-item .bare { grid-column: 1 / -1; font-size: .9em }
+@media (max-width: 760px), (max-width: 1024px) and (max-aspect-ratio: 4/5) {
+  .practice-store:has(.practice-item) .store-slip { order: -1 }
+  .practice-item { padding: .45em 0 }
+  .practice-item .owned { min-height: 36px; align-content: start }
+}

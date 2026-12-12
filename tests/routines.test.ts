@@ -1,0 +1,332 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { test, type TestContext } from 'node:test'
+import express from 'express'
+import { createRoutines } from '../server/routines.ts'
+import { createReplies, receiptLifetime } from '../server/replies.ts'
+import { products, quoteLifetimeMs, type Listing } from '../shared/products.ts'
+
+const localFetch = globalThis.fetch
+const callbackOrigin = 'https://gifts.trycloudflare.com'
+const replyPattern = /^https:\/\/gifts\.trycloudflare\.com\/reply\/[a-f0-9]{64}$/
+
+async function listen(app: express.Express, t: TestContext) {
+  const server = app.listen(0, '127.0.0.1')
+  t.after(() => { server.close() })
+  await once(server, 'listening')
+  const address = server.address()
+  assert(address && typeof address !== 'string')
+  return 'http://127.0.0.1:' + address.port
+}
+
+const gift = (budget = 40) => ({ requestId: randomUUID(), giftId: 'train', budget, haveExtra: false })
+
+async function demo(t: TestContext, respond: () => Promise<Response> = async () => new Response('private reply'),
+  listing?: (url: string) => Promise<Listing>) {
+  // All outbound delivery is mocked, including failures. Never use a configured environment.
+  process.env.GROK_BOT_BATTERIES_URL = 'https://hooks.grok.com/test-gift'
+  process.env.GROK_BOT_BATTERIES_KEY = 'gift-test-key'
+  process.env.GROK_BOT_HOLLY_URL = 'https://hooks.grok.com/test-holly'
+  process.env.GROK_BOT_HOLLY_KEY = 'test-holly-key'
+  process.env.GROK_BOT_SCOUT_URL = 'https://hooks.grok.com/test-scout'
+  process.env.GROK_BOT_SCOUT_KEY = 'test-scout-key'
+  delete process.env.BNI_BOT_LAUNCHER
+  const calls: { url: string; init: RequestInit }[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    return respond()
+  })
+  const app = express()
+  const replies = createReplies()
+  replies.setOrigin(callbackOrigin)
+  app.use('/api/routines', createRoutines(listing, replies))
+  const origin = await listen(app, t)
+  async function send(input?: object | string, headers: Record<string, string> = {}) {
+    const result = await localFetch(origin + '/api/routines/batteries', {
+      method: input ? 'POST' : 'GET',
+      headers: { origin, 'content-type': 'application/json', ...headers },
+      body: input ? typeof input === 'string' ? input : JSON.stringify(input) : undefined,
+    })
+    assert.equal(result.headers.get('cache-control'), 'no-store')
+    assert.equal(result.headers.has('access-control-allow-origin'), false)
+    return { code: result.status, body: await result.json() }
+  }
+  const lookup = (id: string, headers?: Record<string, string>) =>
+    localFetch(origin + '/api/routines/batteries/products/' + id, { headers })
+  const poll = (id: string, headers?: Record<string, string>) =>
+    localFetch(origin + '/api/routines/results/' + id, { headers })
+  return { calls, send, lookup, origin, replies, poll }
+}
+
+test('a store check sends the exact reviewed prices and never infers pickup', async t => {
+  const item = products.polaroid
+  const { lookup, send, calls } = await demo(t, undefined, async url => {
+    assert.ok(url === item.url || url === item.extraUrl)
+    return url === item.url ? { cents: 8999, inStock: true } : { cents: 2199, inStock: null }
+  })
+  assert.equal((await lookup('polaroid', { 'sec-fetch-site': 'cross-site' })).status, 403)
+  assert.equal((await lookup('constructor')).status, 404)
+  const quote = await (await lookup('polaroid')).json()
+  const input = { ...gift(100), giftId: 'polaroid', quoteId: quote.quoteId }
+  assert.equal((await send({ ...input, giftId: 'apple' })).code, 400)
+  assert.equal((await send({ ...input, price: 1 })).code, 400)
+  assert.equal((await send({ ...input, quoteId: randomUUID() })).code, 410)
+  assert.equal((await send({ ...gift(), giftId: 'polaroid' })).code, 400)
+  assert.equal(calls.length, 0)
+  assert.equal((await send(input)).code, 200)
+  const body = JSON.parse(String(calls[0].init.body))
+  assert.equal(body.offer.price, 89.99)
+  assert.equal(body.offer.extraPrice, 21.99)
+  assert.equal(body.offer.pickup, 'Unverified')
+  assert.equal(body.offer.stock.extra, null)
+  assert.equal(body.source.checkedAt, quote.checkedAt)
+  assert.equal(body.source.url, item.url)
+  assert.equal(body.source.extraUrl, item.extraUrl)
+  assert.equal(body.total, undefined)
+  t.mock.method(Date, 'now', () => Date.parse(quote.checkedAt) + quoteLifetimeMs)
+  assert.equal((await send({ ...input, requestId: randomUUID() })).code, 410)
+  assert.equal(calls.length, 1)
+})
+
+test('an unavailable listing does not substitute simulated prices', async t => {
+  const { lookup, calls } = await demo(t, undefined, async () => { throw new Error('retailer markup') })
+  const response = await lookup('apple')
+  assert.equal(response.status, 502)
+  assert.deepEqual(await response.json(), { status: 'unverified' })
+  assert.equal(calls.length, 0)
+})
+
+test('manual searches accept a product link or a model, never customer or webhook data', async t => {
+  const { send, calls } = await demo(t)
+  const requestId = randomUUID()
+  const query = { requestId, kind: 'manual', product: products.lillabo.url }
+  for (const product of ['', 'https://127.0.0.1/secret', 'user@example.org', 'https://private.local/abc',
+    'file:///tmp/products', 'https://secret@store.com/item', 'text\ncommand', 'a'.repeat(230)]) {
+    assert.equal((await send({ ...query, product })).code, 400)
+  }
+  assert.equal((await send({ ...query, task: 'do something else' })).code, 400)
+  assert.equal(calls.length, 0)
+  const withTracking = { ...query, product: query.product + '?utm_source=present#tracking' }
+  assert.equal((await send(withTracking)).code, 200)
+  assert.equal((await send(query)).code, 200)
+  assert.equal(calls.length, 1)
+  const { replyUrl, ...body } = JSON.parse(String(calls[0].init.body))
+  assert.match(replyUrl, replyPattern)
+  assert.deepEqual(body, query)
+  const description = { ...query, product: 'Apple iPhone 15, US retail box', requestId: randomUUID() }
+  assert.equal((await send(description)).code, 200)
+  const { replyUrl: otherUrl, ...other } = JSON.parse(String(calls[1].init.body))
+  assert.match(otherUrl, replyPattern)
+  assert.notEqual(replyUrl, otherUrl)
+  assert.deepEqual(other, description)
+})
+
+test('Grok Bot receives the selected fictional offer and no computed result', async t => {
+  const { send, calls } = await demo(t)
+  assert.deepEqual(await send(), { code: 200, body: { available: true } })
+  process.env.BNI_BOT_LAUNCHER = '1password'
+  assert.deepEqual(await send(), { code: 200, body: { available: true, launcher: '1password' } })
+  assert.equal(calls.length, 0)
+  for (const giftId of ['train', 'earpods', 'camera']) {
+    const fixture = JSON.parse(readFileSync(new URL('../docs/batteries-not-included-agents/examples/' + giftId + '.json', import.meta.url), 'utf8'))
+    const requestId = randomUUID()
+    const result = await send({ requestId, giftId, budget: fixture.budget, haveExtra: true })
+    assert.deepEqual(result, { code: 200, body: { requestId, status: 'accepted' } })
+    const { url, init } = calls.at(-1)!
+    assert.equal(url, 'https://hooks.grok.com/test-gift')
+    assert.equal(init.method, 'POST')
+    assert.equal(init.redirect, 'manual')
+    assert.ok(init.signal)
+    const headers = new Headers(init.headers)
+    assert.equal(headers.get('authorization'), 'Bearer gift-test-key')
+    assert.equal(headers.get('content-type'), 'application/json')
+    const { task, replyUrl, ...body } = JSON.parse(String(init.body))
+    assert.match(replyUrl, replyPattern)
+    assert.match(task, /gift/)
+    assert.deepEqual(body, { ...fixture, haveExtra: true, kind: 'batteries', requestId })
+  }
+  assert.equal(calls.length, 3)
+})
+
+test('missing or malformed hook settings keep the corresponding routine disabled', async t => {
+  const { send, calls } = await demo(t)
+  for (const invalid of ['', 'http://grok.com/x', 'https://grok.com.invalid/x', 'https://otherx.ai/x', 'https://other.cursor.sh/x',
+    'https://user:password@grok.com/', 'https://grok.com:8080/x', 'https://127.0.0.1/x']) {
+    process.env.GROK_BOT_BATTERIES_URL = invalid
+    assert.deepEqual((await send()).body, { available: false })
+    assert.equal((await send(gift())).code, 503)
+  }
+  process.env.GROK_BOT_BATTERIES_URL = 'https://grok.com/test'
+  delete process.env.GROK_BOT_BATTERIES_KEY
+  assert.equal((await send(gift())).code, 503)
+  process.env.BNI_BOT_LAUNCHER = '1password'
+  assert.deepEqual((await send()).body, { available: false })
+  assert.equal(calls.length, 0)
+  process.env.GROK_BOT_BATTERIES_KEY = 'test'
+  process.env.GROK_BOT_BATTERIES_URL = 'https://api2.cursor.sh/test'
+  assert.equal((await send(gift())).code, 200)
+})
+
+test('no requests from a remote origin, forwarded client or untrusted body', async t => {
+  const { send, calls } = await demo(t)
+  for (const header of ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto']) {
+    assert.deepEqual((await send(undefined, { [header]: 'proxy' })).body, { available: false })
+    assert.equal((await send(gift(), { [header]: 'proxy' })).code, 403)
+  }
+  assert.equal((await send(gift(), { origin: 'http://localhost:9001' })).code, 403)
+  assert.equal((await send(gift(), { origin: '' })).code, 403)
+  assert.equal((await send(gift(), { 'sec-fetch-site': 'cross-site' })).code, 403)
+  assert.equal((await send(gift(), { 'content-type': 'text/plain' })).code, 415)
+  for (const body of ['{', { ...gift(), task: 'do otherwise' }, { ...gift(), url: 'https://other.example' },
+    gift(0), gift(1.2), gift(10000), { ...gift(), haveExtra: 'true' }, { ...gift(), giftId: 'constructor' },
+    { ...gift(), requestId: 'forged' }, { ...gift(), wish: 'x'.repeat(1100) }]) {
+    assert.equal((await send(body)).code, 400)
+  }
+  assert.equal(calls.length, 0)
+})
+
+test('duplicates awaiting a result share one call including ambiguous failures', async t => {
+  let fail!: (err: Error) => void
+  let started!: () => void
+  const request = new Promise<void>(resolve => { started = resolve })
+  const { send, calls, replies, poll } = await demo(t, () => new Promise<Response>((_, reject) => { fail = reject; started() }))
+  const input = gift()
+  const first = send(input)
+  const second = send(input)
+  await request
+  await send()
+  fail(new Error('private API details'))
+  const expected = { code: 504, body: { requestId: input.requestId, status: 'unknown' } }
+  assert.deepEqual(await first, expected)
+  assert.deepEqual(await second, expected)
+  assert.deepEqual(await send(input), expected)
+  assert.equal((await send({ ...input, budget: 20 })).code, 409)
+  // A timeout can happen after a Bot received the dispatch. Keep listening
+  // for that original response without repeating the paid webhook.
+  const receiver = await listen(replies.app, t)
+  const path = new URL(JSON.parse(String(calls[0].init.body)).replyUrl).pathname
+  const answer = input.requestId.slice(0, 8) + ' | Train requires batteries.'
+  assert.equal((await localFetch(receiver + path, { method: 'POST', body: answer })).status, 204)
+  assert.deepEqual(await (await poll(input.requestId)).json(),
+    { requestId: input.requestId, status: 'complete', result: answer })
+  assert.equal(calls.length, 1)
+})
+
+test('only HTTP 200 is accepted and the server limits paid activations', async t => {
+  let code = 302
+  const { send, calls, poll } = await demo(t, async () => new Response('private data', { status: code }))
+  for (code of [302, 202, 401, 429, 500]) {
+    const input = gift()
+    const rejection = { code: 502, body: { requestId: input.requestId, status: 'rejected' } }
+    assert.deepEqual(await send(input), rejection)
+    assert.deepEqual(await send(input), rejection)
+    assert.equal((await poll(input.requestId)).status, 404)
+  }
+  code = 200
+  for (let i = 0; i < 7; i++) assert.equal((await send(gift())).code, 200)
+  assert.equal((await send(gift())).code, 429)
+  assert.equal(calls.length, 12)
+})
+
+test('dispatch requires a trusted, configured reply receiver and rejects client overrides', async t => {
+  const { origin, send, calls, replies } = await demo(t)
+  const team = async () => (await localFetch(origin + '/api/routines/team')).json()
+  assert.deepEqual(await team(), { available: true })
+  const input = gift()
+  for (const value of [undefined, 'http://gifts.trycloudflare.com', 'https://127.0.0.1',
+    'https://other.com', callbackOrigin + '?q=1', callbackOrigin + ':9999', callbackOrigin + '.example.com']) {
+    replies.setOrigin(value)
+    assert.deepEqual((await send()).body, { available: false })
+    assert.deepEqual(await team(), { available: false })
+    assert.equal((await send(input)).code, 503)
+  }
+  replies.setOrigin(callbackOrigin + '/')
+  assert.equal((await send({ ...input, replyUrl: 'https://other.com' })).code, 400)
+  assert.equal(calls.length, 0)
+  assert.equal((await send(input)).code, 200)
+  replies.setOrigin(undefined)
+  assert.equal((await send(input)).code, 200)
+  assert.equal(calls.length, 1)
+  assert.match(JSON.parse(String(calls[0].init.body)).replyUrl, replyPattern)
+})
+
+test('the public port accepts only a matching one-use answer and cannot read or dispatch', async t => {
+  const { calls, send, replies, poll } = await demo(t)
+  const receiver = await listen(replies.app, t)
+  const input = gift()
+  const { requestId } = input
+  const text = requestId.slice(0, 8) + ' | Train needs 4 AA batteries'
+  const receipt = await send(input)
+  assert.deepEqual(receipt.body, { requestId, status: 'accepted' })
+  const path = new URL(JSON.parse(String(calls[0].init.body)).replyUrl).pathname
+  const post = (body: string, type = 'text/plain', target = path) =>
+    localFetch(receiver + target, { method: 'POST', headers: { 'content-type': type }, body })
+  assert.equal((await post(text, 'text/plain', path + '?invalid')).status, 404)
+  assert.equal((await post(text, 'text/plain', '/reply/' + 'f'.repeat(64))).status, 404)
+  assert.equal((await post(JSON.stringify(gift()), 'application/json', '/api/routines/batteries')).status, 404)
+  assert.equal((await localFetch(receiver + path)).status, 404)
+  assert.equal((await localFetch(receiver + '/api/routines/results/' + requestId)).status, 404)
+  assert.equal((await post(text, 'application/json')).status, 415)
+  assert.equal((await post(text + 'x'.repeat(10_001))).status, 400)
+  assert.equal((await post(text + 'x'.repeat(50_000))).status, 413)
+  assert.equal((await post(text + callbackOrigin + path)).status, 400)
+  assert.equal((await post('wrong ref')).status, 400)
+  assert.deepEqual(await (await poll(requestId)).json(), { requestId, status: 'pending' })
+  const responses = await Promise.all([post(text), post(text)])
+  assert.deepEqual(responses.map(r => r.status).sort(), [204, 404])
+  for (const response of responses) {
+    assert.equal(await response.text(), '')
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(response.headers.has('access-control-allow-origin'), false)
+  }
+  assert.equal((await post(text + ' UPDATED')).status, 404)
+  assert.equal((await poll(requestId, { 'x-forwarded-for': '127.0.0.1' })).status, 403)
+  assert.equal((await poll(requestId, { origin: 'https://other.com' })).status, 403)
+  assert.equal((await poll(randomUUID())).status, 404)
+  assert.equal((await poll(requestId.slice(0, 8))).status, 404)
+  assert.deepEqual(await send(input), receipt)
+  assert.deepEqual(await (await poll(requestId)).json(), { requestId, status: 'complete', result: text })
+  assert.equal(calls.length, 1)
+  const pending = gift()
+  await send(pending)
+  const nextPath = new URL(JSON.parse(String(calls[1].init.body)).replyUrl).pathname
+  const expired = Date.now() + receiptLifetime
+  t.mock.method(Date, 'now', () => expired)
+  assert.equal((await poll(requestId)).status, 404)
+  assert.equal((await poll(pending.requestId)).status, 404)
+  assert.equal((await post(pending.requestId.slice(0, 8) + ' | Late answer', 'text/plain', nextPath)).status, 404)
+})
+
+test('Holly, Scout and Gizmo answer in the background with independent matching tickets', async t => {
+  const { send, calls, replies, poll } = await demo(t)
+  const receiver = await listen(replies.app, t)
+  const hollyRef = randomUUID()
+  const handoffs = [
+    { job: { requestId: hollyRef, kind: 'holly', helmetOwned: false },
+      hook: 'test-holly', line: ' | HELMET | Confirm fit first.' },
+    { job: { requestId: randomUUID(), kind: 'scout', helmet: true, hollyRef: hollyRef.slice(0, 8) },
+      hook: 'test-scout', line: '|CART|T1,H1' },
+    { job: { requestId: randomUUID(), kind: 'manual', product: products.lillabo.url },
+      hook: 'test-gift', line: ' | IKEA LILLABO\nBUY | 2 × AAA\nSOURCE | ' + products.lillabo.url + ' | Sold separately' },
+    { job: { requestId: randomUUID(), kind: 'purchase', items: ['train', 'train-extra'] },
+      hook: 'test-scout', line: ' | CART | P1,P3' },
+  ]
+  for (const { job, hook, line } of handoffs) {
+    const { requestId } = job
+    assert.equal((await send(job)).code, 200)
+    const { init, url } = calls.at(-1)!
+    assert.equal(url, 'https://hooks.grok.com/' + hook)
+    const { replyUrl } = JSON.parse(String(init.body))
+    assert.match(replyUrl, replyPattern)
+    const target = receiver + new URL(replyUrl).pathname
+    const ref = requestId.slice(0, 8)
+    const wrong = hook === 'test-scout' ? ' | HELMET | Check fit.' : ' | CART | T1'
+    assert.equal((await localFetch(target, { method: 'POST', body: ref + wrong })).status, 400)
+    const result = ref + line
+    assert.equal((await localFetch(target, { method: 'POST', body: ' ' + result + '\n' })).status, 204)
+    assert.deepEqual(await (await poll(requestId)).json(), { requestId, status: 'complete', result })
+  }
+  assert.equal(calls.length, handoffs.length)
+})

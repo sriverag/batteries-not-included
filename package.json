@@ -1,0 +1,39 @@
+{
+  "name": "batteries-not-included",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Christmas gift checker with three Grok Bots, 1Password-backed webhooks and a simulated checkout.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "dev": "tsx server/index.ts --dev",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/index.ts",
+    "bot": "node scripts/bot.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "check:logs": "tsx scripts/check-logs.ts src server scripts shared cloudflare",
+    "deploy": "npm run build && npx --yes wrangler@4.173.1 deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@sentry/react": "10.78.0",
+    "express": "5.3.0",
+    "lucide-react": "1.90.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

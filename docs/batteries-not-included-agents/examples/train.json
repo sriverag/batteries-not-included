@@ -1,0 +1,22 @@
+{
+  "giftId": "train",
+  "recipient": "Milo",
+  "wish": "A red train to run around the tree.",
+  "budget": 40,
+  "deadline": "Dec 24",
+  "haveExtra": false,
+  "outage": false,
+  "offer": {
+    "name": "Red toy train",
+    "price": 38,
+    "extra": "4 AA batteries",
+    "extraPrice": 6,
+    "box": "Train and track included. No AA batteries.",
+    "fit": "The locomotive requires four AA batteries. The pack contains four AAs.",
+    "stock": {
+      "gift": true,
+      "extra": true
+    },
+    "pickup": "Dec 24"
+  }
+}
