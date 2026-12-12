@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, ListChecks, PackageOpen, BookOpen, ShoppingBa
 import * as Sentry from '@sentry/react'
 import { cleanProduct } from '../../shared/manual'
 import { parseReply, listManuals, forgetManual, type SavedManual } from '../../shared/manualLibrary'
-import { products } from '../../shared/products'
+import { products, type ProductId } from '../../shared/products'
 import { RoutineReceipt, type useRoutine } from './Routine'
 import './manual.css'
 
@@ -45,11 +45,80 @@ function ShoppingList({ list }: { list?: ReturnType<typeof parseReply> }) {
   </section>
 }
 
+const samples = {
+  lillabo: ['IKEA LILLABO', '2 × AAA (HR03) 1.2 V batteries'],
+  polaroid: ['Polaroid Go', products.polaroid.extra],
+  apple: ['EarPods', products.apple.extra + ' for iPhone 15'],
+  tertial: ['IKEA TERTIAL', '1 × E26 bulb, up to 13 W'],
+} satisfies Record<ProductId, [string, string]>
+const sampleIds = Object.keys(samples) as ProductId[]
+const safetySheet = 'https://www.ikea.com/us/en/manuals/lillabo-battery-operated-locomotive__AA-2118019-2-100.pdf'
+
+function PublicManual({ initialProduct }: { initialProduct: string }) {
+  const matched = sampleIds.find(id => products[id].name === initialProduct)
+  const tabs: Array<ProductId | 'store'> = initialProduct && !matched ? ['store', ...sampleIds] : sampleIds
+  const [selected, select] = useState(matched ?? tabs[0])
+  const [owned, setOwned] = useState<Partial<Record<ProductId, boolean>>>({})
+  const item = selected !== 'store' ? products[selected] : undefined
+  function choose(tab: typeof selected) {
+    Sentry.startSpan({ op: 'ui.click', name: 'Choose Gizmo example' }, () => select(tab))
+  }
+  return <main className="manual public-manual" aria-label="Manual search">
+    <section className="copy">
+      <div className="eyebrow">Gizmo · Public demo</div>
+      <h1 className="display">What’s missing<br/>from the box?</h1>
+      <p className="hook">Pick an example and check off what you already have.</p>
+      <div className="sample-tabs" role="tablist" aria-label="Product examples">
+        {tabs.map((id, index) => <button key={id} type="button" role="tab" id={'sample-' + id}
+          aria-selected={id === selected} aria-controls="sample-panel" tabIndex={id === selected ? 0 : -1}
+          onClick={() => choose(id)} onKeyDown={event => {
+            const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+              : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
+              : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : undefined
+            if (next === undefined) return
+            event.preventDefault()
+            choose(tabs[next])
+            document.getElementById('sample-' + tabs[next])?.focus()
+          }}>{id === 'store' ? 'Your store pick' : samples[id][0]}</button>)}
+      </div>
+      <small>To search for another product, <a target="_blank" rel="noopener noreferrer"
+        href="https://github.com/sriverag/batteries-not-included#connect-live-grok-bots-with-1password-developer-tools">
+        run Gizmo on a private host</a> with Grok Bot and 1Password.</small>
+    </section>
+    <section className="store-slip manual-slip" role="tabpanel" id="sample-panel" aria-labelledby={'sample-' + selected}>
+      {item && selected !== 'store' ? <>
+        <div className="slip-title"><b>Shopping list</b><ListChecks aria-hidden="true" /></div>
+        <div className="slip-time">Example · {item.store} US</div>
+        <h2>{item.name}</h2>
+        <p>{item.box}</p>
+        <ul><li><label className="owned">
+          <input type="checkbox" checked={!!owned[selected]}
+            onChange={event => setOwned({ ...owned, [selected]: event.target.checked })} />
+          <span>{samples[selected][1]}</span>
+        </label></li></ul>
+        <p>{item.fit}</p>
+        <div className="manual-source">
+          <a href={item.url} target="_blank" rel="noopener noreferrer">{item.store} product details <ArrowUpRight size={15}/></a>
+          <a href={item.extraUrl} target="_blank" rel="noopener noreferrer">{item.extra} <ArrowUpRight size={15}/></a>
+          {selected === 'lillabo' && <a href={safetySheet} target="_blank" rel="noopener noreferrer">
+            IKEA safety instructions (PDF) <ArrowUpRight size={15}/>
+          </a>}
+        </div>
+      </> : <>
+        <div className="slip-title"><b>Your store pick</b><PackageOpen aria-hidden="true" /></div>
+        <h2>{initialProduct}</h2>
+        <p>This product has no saved example. Use the private host to check its manual.</p>
+      </>}
+    </section>
+  </main>
+}
+
 export function Manual({ routine, initialProduct = '' }: { routine: ReturnType<typeof useRoutine>; initialProduct?: string }) {
   const [value, setValue] = useState(initialProduct)
   const [library, updateLibrary] = useState(listManuals)
   const [saved, openSaved] = useState<SavedManual>()
   const [notice, setNotice] = useState('')
+  if (routine.publicDemo) return <PublicManual initialProduct={initialProduct} />
   const product = cleanProduct(value)
   const match = library.find(item => item.product === product)
   function reuse(item: SavedManual) {

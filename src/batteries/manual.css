@@ -61,3 +61,26 @@
 .manual-library li button:first-child:hover b { text-decoration: underline }
 .manual-library small { font-family: var(--mono) }
 .manual-notice { font-weight: 750 }
+
+.sample-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  padding: 2px;
+  background: var(--ink);
+}
+.sample-tabs button {
+  padding: .7em .35em;
+  min-height: 46px;
+  justify-content: center;
+  background: var(--paper);
+  font-size: clamp(15px, 4cqw, 20px);
+  font-weight: 800;
+}
+.sample-tabs button:hover { background: var(--cream) }
+.sample-tabs [aria-selected=true], .sample-tabs [aria-selected=true]:hover { background: var(--ink); color: var(--cream) }
+.sample-tabs button:focus-visible { outline: 3px solid var(--gold); outline-offset: -5px }
+.sample-tabs button:first-child:nth-last-child(5) { grid-column: 1 / -1 }
+.public-manual .copy small { display: block; margin-top: 1em; line-height: 1.45 }
+.public-manual small a { color: inherit; text-underline-offset: .14em; font-weight: 800 }
+.public-manual .manual-source a { padding-block: .4em }

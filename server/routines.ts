@@ -7,6 +7,7 @@ import { getProduct } from './productData.ts'
 import { createFakeStore, storeOffers, submitCart } from './fakeStore.ts'
 import { createReplies, receiptLifetime } from './replies.ts'
 import { cleanProduct } from '../shared/manual.ts'
+import { parseReply } from '../shared/manualLibrary.ts'
 import { shops } from '../shared/team.ts'
 import { purchaseOffers } from '../shared/purchaser.ts'
 
@@ -35,6 +36,45 @@ function localHost(req: Request) {
     && !Object.keys(req.headers).some(name => name === 'forwarded' || name.startsWith('x-forwarded-'))
     && (!site || site === 'same-origin')
     && ((req.method === 'GET' && !origin) || origin === req.protocol + '://' + host)
+}
+
+// Scout can only use the train and optional pack backed by a completed
+// Gizmo request and an unexpired server quote. Never forward Bot prose.
+function ikeaPacket(requestId: string, data: Record<string, unknown>, quotes: Map<string, StoreQuote>,
+  receipts: Map<string, Receipt>, replies: ReturnType<typeof createReplies>) {
+  const { manualId, quoteId, budget, haveExtra } = data
+  if (Object.keys(data).length !== 6 || typeof manualId !== 'string' || !uuid.test(manualId)
+    || typeof quoteId !== 'string' || !uuid.test(quoteId) || typeof haveExtra !== 'boolean'
+    || typeof budget !== 'number' || !Number.isInteger(budget) || budget < 1 || budget > 9999) return
+
+  const quote = quotes.get(quoteId)
+  if (!quote || Date.now() - Date.parse(quote.checkedAt) >= quoteLifetimeMs) return 'expired'
+  if (quote.giftId !== 'lillabo' || quote.gift.inStock !== true || (!haveExtra && quote.extra.inStock !== true)
+    || quote.gift.cents + (haveExtra ? 0 : quote.extra.cents) > budget * 100) return
+
+  const receipt = receipts.get(manualId)
+  const result = replies.read(manualId)
+  if (!receipt || !result?.result || result.status !== 'complete') return
+  const job = JSON.parse(receipt.body)
+  const train = products.lillabo
+  if (job.kind !== 'manual' || job.product !== train.url) return
+  const manual = parseReply(result.result, manualId)
+  if (!manual.name || !/\bLILLABO\b/i.test(manual.name) || manual.noExtras ||
+    !manual.sources.some(source => source.url.href === train.url)) return
+
+  // Check the original BUY line as well as the parsed result. The display
+  // parser can normalize battery advice, but must never invent a quantity.
+  const requiresPair = (item: string) => /(?:\b|2x)AAAs?\b/i.test(item)
+    && /(?:^|[^\w.,])(?:two\b|2(?=\s*[x×]|\b)(?![.,]\d))/i.test(item)
+  if (!manual.items.some(requiresPair) || !result.result.split(/\r?\n/).some(line =>
+    /^\s*BUY\s*\|/i.test(line) && requiresPair(line.split('|')[1]))) return
+
+  const offers = [
+    { id: 'L1', item: 'train', name: train.name, cents: quote.gift.cents, store: 'IKEA US', inStock: true },
+    { id: 'L2', item: 'batteries', name: train.extra, cents: quote.extra.cents, store: 'IKEA US', inStock: true },
+  ].slice(0, haveExtra ? 1 : 2)
+  return { requestId, kind: 'scout', mock: true, gizmoRef: manualId.slice(0, 8), budget,
+    checkedAt: quote.checkedAt, approvedItems: offers.map(offer => offer.item), offers, currency: 'USD' }
 }
 
 // Only the server supplies catalog data, URLs and prices. Leave the decision to Gizmo.
@@ -196,7 +236,9 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     const id = req.body?.requestId
     if (typeof id !== 'string' || !uuid.test(id)) return res.status(400).json({ requestId: null, status: 'invalid' })
     const requestId = id.toLowerCase()
-    const assignment = packet(requestId, req.body, quotes, store)
+    const assignment = req.body.kind === 'ikea'
+      ? ikeaPacket(requestId, req.body, quotes, receipts, replies)
+      : packet(requestId, req.body, quotes, store)
     if (assignment === 'expired') return res.status(410).json({ requestId, status: 'expired' })
     if (!assignment) return res.status(400).json({ requestId, status: 'invalid' })
     const body = JSON.stringify(assignment)

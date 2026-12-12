@@ -77,3 +77,12 @@ nav.store-choices { grid-template-columns: repeat(4, 1fr) }
   .store-choices button { padding: 10px 3px; font-size: 14px; gap: 6px; line-height: 1.1 }
   .store-choices svg { height: 19px }
 }
+.live-ikea { margin-top: 12px }
+.live-ikea .bare, .host-link .bare { font-size: clamp(15px, 3.4cqw, 19px); color: inherit; min-height: 36px }
+.live-ikea small { display: block; font-size: clamp(14px, 3cqw, 17px); margin-top: 5px }
+.live-ikea .hook { margin: .65em 0 .3em }
+.live-ikea .owned { margin-bottom: 8px }
+.live-ikea .primary { margin-top: .5em; font-size: clamp(16px, 4.1cqw, 23px) }
+.host-link { margin-top: .75em }
+.host-link summary { cursor: pointer; font-weight: 850 }
+.host-link a { color: inherit }

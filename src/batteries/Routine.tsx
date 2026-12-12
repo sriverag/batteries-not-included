@@ -29,6 +29,7 @@ const names = { ...gifts, ...products }
 
 export function useRoutine() {
   const [available, setAvailable] = useState(false)
+  const [publicDemo, setPublicDemo] = useState(false)
   const [viaVault, setViaVault] = useState(false)
   const [receipt, setReceipt] = useState<Receipt>()
   const activeJob = useRef<AbortController | undefined>(undefined)
@@ -49,6 +50,7 @@ export function useRoutine() {
       const response = await fetch(endpoint, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) })
       if (!response.ok) return
       const config = await response.json()
+      if (active) setPublicDemo(config?.publicDemo === true)
       if (active && config?.available === true) {
         setAvailable(true)
         setViaVault(config.launcher === '1password')
@@ -104,7 +106,7 @@ export function useRoutine() {
   function send(giftId: GiftId | ProductId, budget: number, haveExtra: boolean, quoteId?: string) {
     submit({ giftId, budget, haveExtra, quoteId })
   }
-  return { available, viaVault, send, receipt, clear,
+  return { available, publicDemo, viaVault, send, receipt, clear,
     findManual: (product: string) => submit({ kind: 'manual', product }) }
 }
 

@@ -59,7 +59,7 @@ export async function getProduct(url: string): Promise<Listing> {
   if (!approved.has(url)) throw new Error('Unknown product')
   return Sentry.startSpan({ name: 'Check retail listing', op: 'http.client' }, async () => {
     try {
-      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) })
+      const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(8000) })
       if (!response.ok) throw new Error('Listing unavailable')
       return extract(await response.text(), url)
     } catch {

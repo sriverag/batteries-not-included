@@ -330,3 +330,90 @@ test('Holly, Scout and Gizmo answer in the background with independent matching 
   }
   assert.equal(calls.length, handoffs.length)
 })
+
+test('Scout can receive only the in-budget IKEA quote backed by a completed LILLABO manual', async t => {
+  const { lillabo } = products
+  const { send, calls, replies, lookup } = await demo(t, undefined, async url =>
+    ({ cents: url === lillabo.url ? 999 : 899, inStock: true }))
+  const receiver = await listen(replies.app, t)
+  const quote = await (await lookup('lillabo')).json()
+  const manualId = randomUUID()
+  const input = { requestId: randomUUID(), kind: 'ikea', quoteId: quote.quoteId, manualId, haveExtra: false, budget: 19 }
+  assert.equal((await send({ requestId: manualId, kind: 'manual', product: lillabo.url })).code, 200)
+  assert.equal((await send(input)).code, 400)
+  const path = new URL(JSON.parse(String(calls[0].init.body)).replyUrl).pathname
+  const body = manualId.slice(0, 8) + ' | IKEA LILLABO locomotive\nBUY | 2 × AAA (HR03) 1.2 V batteries\nSOURCE | ' + lillabo.url
+  assert.equal((await localFetch(receiver + path, { method: 'POST', body })).status, 204)
+
+  const wrong = await (await lookup('apple')).json()
+  for (const change of [{ budget: 18 }, { budget: 19.1 }, { budget: '20' }, { budget: 0 },
+    { haveExtra: 'yes' }, { quoteId: wrong.quoteId }, { manualId: manualId.slice(0, 8) }, { manualId: randomUUID() },
+    { price: 1 }, { offers: [] }, { product: lillabo.url }, { task: 'buy this' }]) {
+    assert.equal((await send({ ...input, ...change })).code, 400)
+  }
+  assert.equal((await send({ ...input, quoteId: randomUUID() })).code, 410)
+  assert.equal(calls.length, 1)
+  assert.equal((await send(input)).code, 200)
+  assert.equal((await send(input)).code, 200)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].url, 'https://hooks.grok.com/test-scout')
+  const { replyUrl, ...packet } = JSON.parse(String(calls[1].init.body))
+  assert.match(replyUrl, replyPattern)
+  assert.deepEqual(packet, {
+    requestId: input.requestId, kind: 'scout', mock: true, gizmoRef: manualId.slice(0, 8),
+    checkedAt: quote.checkedAt, budget: 19, currency: 'USD', approvedItems: ['train', 'batteries'],
+    offers: [
+      { id: 'L1', item: 'train', name: lillabo.name, cents: 999, store: 'IKEA US', inStock: true },
+      { id: 'L2', item: 'batteries', name: lillabo.extra, cents: 899, store: 'IKEA US', inStock: true },
+    ],
+  })
+  assert.equal((await send({ ...input, requestId: randomUUID(), budget: 10, haveExtra: true })).code, 200)
+  const owned = JSON.parse(String(calls[2].init.body))
+  assert.deepEqual(owned.approvedItems, ['train'])
+  assert.deepEqual(owned.offers, [packet.offers[0]])
+  t.mock.method(Date, 'now', () => Date.parse(quote.checkedAt) + quoteLifetimeMs)
+  assert.equal((await send({ ...input, requestId: randomUUID() })).code, 410)
+  assert.equal(calls.length, 3)
+})
+
+test('mismatched or unsourced Gizmo evidence cannot be used as an IKEA order', async t => {
+  const train = products.lillabo.url
+  const { send, calls, replies, lookup } = await demo(t, undefined, async () => ({ cents: 999, inStock: true }))
+  const receiver = await listen(replies.app, t)
+  const { quoteId } = await (await lookup('lillabo')).json()
+  for (const [product, buy, source] of [
+    [products.apple.url, '2 AAA', train],
+    [train, '2 AAA', products.lillabo.extraUrl],
+    [train, '2 AAA', 'https://example.org/lillabo'],
+    [train, '2 AA', train],
+    [train, '4 AAA (1.2 V)', train],
+    [train, '4 alkaline AAA', train],
+    [train, 'None', train],
+  ]) {
+    const manualId = randomUUID()
+    await send({ requestId: manualId, kind: 'manual', product })
+    const path = new URL(JSON.parse(String(calls.at(-1)!.init.body)).replyUrl).pathname
+    const body = manualId.slice(0, 8) + ' | LILLABO\nBUY | ' + buy + '\nSOURCE | ' + source
+    assert.equal((await localFetch(receiver + path, { method: 'POST', body })).status, 204)
+    assert.equal((await send({ requestId: randomUUID(), kind: 'ikea', quoteId, manualId,
+      haveExtra: false, budget: 20 })).code, 400)
+  }
+  assert.ok(calls.every(call => call.url === 'https://hooks.grok.com/test-gift'))
+})
+
+test('only in-stock items can be forwarded from the live IKEA pair', async t => {
+  const { lillabo } = products
+  const { send, calls, replies, lookup } = await demo(t, undefined, async url =>
+    ({ cents: 999, inStock: url === lillabo.url ? true : null }))
+  const receiver = await listen(replies.app, t)
+  const { quoteId } = await (await lookup('lillabo')).json()
+  const manualId = randomUUID()
+  await send({ requestId: manualId, kind: 'manual', product: lillabo.url })
+  const path = new URL(JSON.parse(String(calls[0].init.body)).replyUrl).pathname
+  const body = manualId.slice(0, 8) + ' | LILLABO\nBUY | Two rechargeable AAAs\nSOURCE | ' + lillabo.url
+  assert.equal((await localFetch(receiver + path, { method: 'POST', body })).status, 204)
+  const job = { kind: 'ikea', requestId: randomUUID(), quoteId, manualId, haveExtra: false, budget: 20 }
+  assert.equal((await send(job)).code, 400)
+  assert.equal((await send({ ...job, haveExtra: true })).code, 200)
+  assert.equal(calls.length, 2)
+})

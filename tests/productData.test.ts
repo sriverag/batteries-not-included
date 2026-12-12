@@ -21,7 +21,7 @@ test('reads only the exact product and standard USD price across the three store
     })] }],
   ])
   const mock = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    assert.equal(init.redirect, 'error')
+    assert.equal(init.redirect, 'manual')
     assert.ok(init.signal)
     assert.equal(init.headers, undefined)
     return new Response(markup(product('other', { ...usd, price: 123 })) + markup(records.get(url)))

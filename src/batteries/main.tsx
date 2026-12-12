@@ -226,7 +226,7 @@ function App() {
           <Users size={18}/> Gift team
         </button>}
       </div>}
-      {routine.viaVault ? <Vault/> : <span className="simulation">{story ? 'Grok Bots' : team ? 'Gift team' : botMode ? 'Grok Bot' : real ? 'US stores' : manual ? 'Manual search' : 'Simulation'}</span>}
+      {routine.viaVault || routine.publicDemo ? <Vault publicDemo={routine.publicDemo}/> : <span className="simulation">{story ? 'Grok Bots' : team ? 'Gift team' : botMode ? 'Grok Bot' : real ? 'US stores' : manual ? 'Manual search' : 'Simulation'}</span>}
       {!view && count > 0 && !inList && !isPacked && phase !== 'checking' && !routine.receipt &&
         <button className="bare packing" aria-label={'Packing list (' + count + ')'} onClick={openList}>
           <ClipboardList size={19} /><span>Packing list</span> ({count})
@@ -255,15 +255,18 @@ function App() {
             <section className="copy gift-select">
               {giftNav}
               <div className="actions">
-              {botMode
-                ? <button className="primary" type="button" disabled={!valid}
-                    onClick={() => routine.send(id, budget, draft.haveExtra)}>Send to Grok Bot <ArrowRight /></button>
-                : <button className="primary" type="submit">Check this gift <ArrowRight /></button>}
-            </div>
-            {botMode && <div className="routine-options">
-              <span>Uses Grok Bot credits.{routine.viaVault && <> Credentials via 1Password.</>}</span>
-              <button className="bare" type="submit">Run simulation</button>
-            </div>}
+                {botMode
+                  ? <button className="primary" type="button" disabled={!valid}
+                      onClick={() => routine.send(id, budget, draft.haveExtra)}>Send to Grok Bot <ArrowRight /></button>
+                  : <button className="primary" type="submit">Check this gift <ArrowRight /></button>}
+              </div>
+              {botMode ? <div className="routine-options">
+                <span>Uses Grok Bot credits.{routine.viaVault && <> Credentials via 1Password.</>}</span>
+                <button className="bare" type="submit">Run simulation</button>
+              </div> : routine.publicDemo && <div className="routine-options">
+                <span>Simulation · No credits or purchases</span>
+                <button className="bare" type="button" onClick={() => switchCatalog('#team')}>Meet the Bots</button>
+              </div>}
             </section>
           </>}
           {phase === 'checking' && <Checks plan={plan} finish={() => setPhase('review')} />}

@@ -40,3 +40,15 @@ test('Christmas replay is seekable, links to the team and never starts a paid jo
   await expect(page.getByLabel('Budget')).toBeVisible()
   expect(posts).toEqual([])
 })
+
+test('public 1Password panel explains the host without claiming active credentials', async ({ page }) => {
+  await page.route('**/api/routines/batteries', route => route.fulfill({ json: { available: false, publicDemo: true } }))
+  await page.goto('/batteries/')
+  const vault = page.getByLabel('1Password Developer Tools')
+  await vault.click()
+  await expect(page.locator('.vault')).toContainText('public demo runs without keys')
+  await expect(page.locator('.vault')).not.toContainText('Credentials loaded')
+  await vault.press('Escape')
+  await page.setViewportSize({ width: 320, height: 740 })
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
+})

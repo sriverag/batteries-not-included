@@ -327,7 +327,7 @@ nav button span { display: flex; align-items: center; height: 20px }
 .gift-select .primary { min-height: clamp(48px, 8vh, 78px) }
 .gift-builder figure { width: min(96%, max(340px, 60vh)); margin: 0 auto }
 .gift-builder figcaption b { margin-top: .2em }
-@media (max-width: 1270px) {
+@media (max-width: 1350px) {
   .catalog-switch { padding: 7px 10px; font-size: 14px }
   header:has(.catalog-switch) { column-gap: 12px }
   header:has(.catalog-switch) .simulation::before { display: none }
@@ -354,4 +354,11 @@ nav button span { display: flex; align-items: center; height: 20px }
   .gift-builder figure { width: min(90%, 36vh); margin: 0 auto }
   .gift-select .primary { min-height: 48px }
   .gift-select .routine-options { margin-top: 2px }
+}
+
+.vault a { color: var(--red); font-weight: 800 }
+header:has(.catalog-switch) .simulation::before { display: none }
+header:has(.packing) .catalog-tools { width: 100%; order: 2 }
+@media (max-width: 760px) {
+  header:has(.packing) .vault { display: none }
 }

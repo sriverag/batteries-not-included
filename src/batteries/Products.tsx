@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Camera, Headphones, LampDesk, RefreshCw, TrainFront } from 'lucide-react'
 import * as Sentry from '@sentry/react'
 import { products, quoteLifetimeMs, type Listing, type ProductId, type StoreQuote } from '../../shared/products'
+import { IkeaCheckout } from './IkeaCheckout'
 import { Budget } from './Budget'
 import { RoutineReceipt, type useRoutine } from './Routine'
 import { trace } from '../monitoring'
@@ -23,8 +24,21 @@ function Line({ name, link, listing }: { name: string; link: string; listing?: L
 
 function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
   const item = products[id]
-  const [budget, setBudget] = useState(String(item.budget))
-  const [owned, setOwned] = useState(false)
+  const params = new URLSearchParams(location.search)
+  const fromStore = params.get('gift') === id && /^[1-9]\d{0,3}$/.test(params.get('budget') ?? '')
+  const [budget, setBudget] = useState(fromStore ? params.get('budget')! : String(item.budget))
+  const [owned, setOwned] = useState(fromStore && params.get('owned') === '1')
+  const [checked, setChecked] = useState(false)
+  const [hasScout, setHasScout] = useState(false)
+  useEffect(() => {
+    if (id !== 'lillabo' || !routine.available) return
+    let current = true
+    void trace('Check Scout connection', async () => {
+      const res = await fetch('/api/routines/team', {cache:'no-store', signal:AbortSignal.timeout(5000)})
+      if (res.ok && (await res.json()).available === true && current) setHasScout(true)
+    }).catch(() => {})
+    return () => { current = false }
+  }, [id, routine.available])
   const [revision, refresh] = useState(0)
   const [quote, setQuote] = useState<StoreQuote>()
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'expired'>('loading')
@@ -47,7 +61,7 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
       if (!active) return
       setQuote(result)
       setState('ready')
-      timer = window.setTimeout(() => setState('expired'), quoteLifetimeMs)
+      timer = window.setTimeout(() => setState('expired'), Math.max(0, Date.parse(result.checkedAt) + quoteLifetimeMs - Date.now()))
     }).catch(() => { if (active) setState('failed') })
     return () => { active = false; window.clearTimeout(timer) }
   }, [id, revision])
@@ -59,9 +73,17 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
       refresh(n => n + 1)
     })
   }
+  const live = id === 'lillabo' && receipt?.status === 'complete' && 'kind' in receipt.job
+  const host = 'http://127.0.0.1:5182/batteries/?' + new URLSearchParams({
+    gift: id, budget, owned: owned ? '1' : '0',
+  }) + '#products'
+  const balance = Number(budget) * 100 - (total ?? 0)
   return <main className="real-products" aria-label={item.name}>
     <section className="copy">
-      {receipt ? <RoutineReceipt receipt={receipt} viaVault={routine.viaVault} back={() => {
+      {live && receipt?.result ? <IkeaCheckout quote={state === 'ready' ? quote : undefined}
+        budget={Number(budget)} owned={owned} answer={receipt.result} manualId={receipt.requestId}
+        clear={routine.clear} refresh={update} setOwned={setOwned} setBudget={setBudget} />
+      : receipt ? <RoutineReceipt receipt={receipt} viaVault={routine.viaVault} back={() => {
         if (receipt.status === 'expired') update()
         routine.clear()
       }}/> : <>
@@ -74,17 +96,32 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
         </label>
         <div className="actions">
           <Budget amount={budget} set={setBudget}/>
-          <button type="button" className="primary"
+          {routine.publicDemo ? <button type="button" className="primary" disabled={!valid || state !== 'ready'}
+            onClick={() => setChecked(true)}>Check budget <ArrowRight/></button>
+            : <button type="button" className="primary"
             disabled={!routine.available || !valid || state !== 'ready' || !quote}
             onClick={() => quote && routine.send(id, +budget, owned, quote.quoteId)}>
             Send to Grok Bot <ArrowRight />
-          </button>
+          </button>}
         </div>
         <div className="routine-options">
-          {!valid ? 'Enter a whole dollar budget from $1 to $9,999.' : routine.available
+          {routine.publicDemo && valid ? <>
+            {checked && total && state === 'ready' && <p role="status"><b>{dollars(Math.abs(balance))} {balance < 0 ? 'over budget' : 'left'}.</b> {item.box} {item.fit}</p>}
+            <details className="host-link">
+              <summary>Use live Grok Bots</summary>
+              <p>Start the <a href="https://github.com/sriverag/batteries-not-included#connect-live-grok-bots-with-1password-developer-tools"
+                target="_blank" rel="noreferrer">1Password host</a> on this computer. It will recheck the price before you send anything.</p>
+              <a className="bare" href={host} rel="noreferrer">Continue on this computer <ArrowRight size={16}/></a>
+            </details>
+          </> : !valid ? 'Enter a whole dollar budget from $1 to $9,999.' : routine.available
             ? <span>Uses Grok Bot credits.{routine.viaVault && ' Credentials via 1Password.'}</span>
             : 'Connect the Gizmo routine to send a gift check.'}
         </div>
+        {hasScout && <div className="live-ikea">
+          <button type="button" className="bare" disabled={!valid || state !== 'ready'}
+            onClick={() => routine.findManual(item.url)}>Verify with Gizmo <ArrowRight size={18}/></button>
+          <small>Check IKEA’s instructions, then send the missing items to Scout for a mock cart.</small>
+        </div>}
       </>}
     </section>
     <section className="store-slip" aria-label="Store listings">
@@ -110,7 +147,8 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
 }
 
 export function Products({ routine }: { routine: Routine }) {
-  const [id, select] = useState<ProductId>('lillabo')
+  const requested = new URLSearchParams(location.search).get('gift')
+  const [id, select] = useState<ProductId>(requested && Object.hasOwn(products, requested) ? requested as ProductId : 'lillabo')
   return <>
     {!routine.receipt && <nav className="store-choices" aria-label="Real gift examples">
       {choices.map(key => {

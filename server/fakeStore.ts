@@ -14,7 +14,7 @@ function validId(id: unknown): id is number {
 async function fetchCatalog(): Promise<Catalog> {
   return Sentry.startSpan({ op: 'http.client', name: 'Read Fake Store electronics' }, async () => {
     const res = await fetch('https://fakestoreapi.com/products', {
-      redirect: 'error', signal: AbortSignal.timeout(8000),
+      redirect: 'manual', signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) throw new Error('Catalog unavailable')
     const data: unknown = await res.json()
@@ -80,7 +80,7 @@ export async function submitCart(items: Product[]) {
   return Sentry.startSpan({ op: 'http.client', name: 'Create simulated Fake Store cart' }, async () => {
     const products = items.map(({ id }) => ({ id, productId: id, quantity: 1 }))
     const res = await fetch('https://fakestoreapi.com/carts', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId: 1, date: new Date().toISOString().slice(0, 10), products }),
     })

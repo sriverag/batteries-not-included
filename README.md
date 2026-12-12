@@ -2,6 +2,8 @@
 
 **Find out what’s missing before you wrap it.** Three Grok Bots help a family pick a thoughtful present, compare offers and check the box contents. The surprise on Christmas morning should be the train going around the tree.
 
+[Try the public app](https://batteries-not-included.batteries-not-included.workers.dev/batteries/) · [Watch the Christmas demo](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) · [Check real products](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products)
+
 ## Quickstart
 
 Use Node.js 22.14+ and npm. The replay and gift simulation work without accounts, keys or credits.
@@ -26,6 +28,15 @@ Open [the app](http://127.0.0.1:5182/batteries/) and select **Watch the Christma
 | Manual search | With the live host connected, enter a public manufacturer URL or a model description. Check the required items, notes and sources. Reuse or forget saved evidence in this browser. |
 
 All spending, inventory comparisons in the story and checkout decisions are simulated. Fake Store uses its [products and carts API](https://fakestoreapi.com/docs) with a fictional user and the selected product IDs. No shopping account, payment or shipping details are involved. The Christmas story uses a separate catalog because Fake Store doesn’t carry the featured gifts.
+
+## Walk through a real IKEA example
+
+1. On the [public product page](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products), choose **Toy train**, set a $25 budget, and choose **Check budget**. The gift and the compatible four-pack have separate store links. The app recalculates if you already own two suitable batteries.
+2. For a live run, start the private host as described below. Select **Use live Grok Bots → Continue on this computer** on the same machine. The link carries only a catalog ID, dollar budget and ownership choice. The host fetches fresh prices. You can also [start on the host](http://127.0.0.1:5182/batteries/?gift=lillabo&budget=25&owned=0#products).
+3. Select **Verify with Gizmo** to research the exact model. When the answer arrives, the app checks the reference, IKEA source and required batteries. Review the answer and choose **Send to Scout**. This uses two live Bot requests in total. The server blocks missing, out-of-stock, over-budget or stale selections.
+4. Review Scout’s selections before choosing **Confirm mock checkout**. The app checks each ID against the approved list. A four-pack supplies the two required batteries and leaves two spares. There is no retailer login or actual order.
+
+The [1Password for Agents](https://1password.com/blog/1password-for-ai-agents) integration supports separate, user-approved website sign-ins. This demo uses the 1Password CLI and Environments for webhook authentication. It never requests a store password.
 
 ## How the Grok Bots collaborate
 

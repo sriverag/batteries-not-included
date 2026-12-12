@@ -75,7 +75,7 @@ test('shared store snapshot, Scout comparison and explicit simulated cart are se
   assert.deepEqual(calls.map(call => call.url), [products, scout, carts])
   const init = calls[2].init
   assert.equal(init.method, 'POST')
-  assert.equal(init.redirect, 'error')
+  assert.equal(init.redirect, 'manual')
   assert.equal(new Headers(init.headers).has('authorization'), false)
   assert.deepEqual(JSON.parse(String(init.body)), {
     userId: 1, date: new Date().toISOString().slice(0, 10),
