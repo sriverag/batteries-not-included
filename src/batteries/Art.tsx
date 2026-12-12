@@ -103,6 +103,23 @@ function Locomotive({ dots }: { dots: string }) {
   </>
 }
 
+function TrainBatteries() {
+  return <g transform="translate(459 397) rotate(-9)" strokeWidth="3">
+    {[0, 1, 2, 3].map(index => (
+      <g key={index} transform={`translate(${index * 38} 0)`}>
+        <ellipse cx="13" cy="72" rx="20" ry="5" fill={ink} stroke="none" />
+        <rect x="7" y="-7" width="14" height="9" rx="2" fill={silver} />
+        <rect width="28" height="72" rx="5" fill={ink} />
+        <rect width="28" height="23" rx="4" fill={gold} />
+        <path d="M8 11h12M14 5v12" />
+        <path d="M6 28v26" stroke="#388260" strokeWidth="4" />
+        <text x="14" y="51" textAnchor="middle" fontWeight="900" fontSize="14" fill={ivory} stroke="none">AA</text>
+        <path d="M5 63h18" stroke={gold} />
+      </g>
+    ))}
+  </g>
+}
+
 function Camera({ dots }: { dots: string }) {
   return <>
     <path d="M25 385Q2 374 31 364L217 291 619 375Q650 380 608 397L441 466Z" fill={dots} stroke="none"/>
@@ -227,7 +244,7 @@ function Earphones({ dots }: { dots: string }) {
   </>
 }
 
-export function Art({ id }: { id: GiftId }) {
+export function Art({ id, packed = false }: { id: GiftId; packed?: boolean }) {
   const uid = useId()
   const dots = `url(#${uid})`
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" aria-hidden="true"
@@ -247,6 +264,7 @@ export function Art({ id }: { id: GiftId }) {
       <circle cx="71" cy="174" r="5" fill={red}/>
     </g>
     {id === 'train' && <Locomotive dots={dots}/>}
+    {id === 'train' && packed && <TrainBatteries/>}
     {id === 'camera' && <Camera dots={dots}/>}
     {id === 'earpods' && <Earphones dots={dots}/>}
   </svg>

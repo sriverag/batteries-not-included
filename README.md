@@ -1,8 +1,21 @@
 # Batteries ~~Not~~ Included
 
-**Find out what’s missing before you wrap it.** Three Grok Bots help a family pick a thoughtful present, compare offers and check the box contents. The surprise on Christmas morning should be the train going around the tree.
+**Find out what’s missing before you wrap it.** Milo unwraps a red train on Christmas morning. He flips the switch. Nothing happens. The box has no batteries, and the stores are closed. Rewind to Christmas Eve to see how three Grok Bots could have caught the problem.
 
 [Try the public app](https://batteries-not-included.batteries-not-included.workers.dev/batteries/) · [How does it work?](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) · [Check real products](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products)
+
+## Watch the demo
+
+[The red train](https://batteries-not-included.batteries-not-included.workers.dev/batteries/films/red-train.mp4) runs 1 minute and 22 seconds. The family has a $45 budget. Holly suggests a $38 train to go with Milo’s wooden track. Scout asks Gizmo to check the instructions, then adds the missing $6 pack of four AAs for approval. The total comes to $44.
+
+| Film | Run time | What it shows |
+| --- | --- | --- |
+| [Holly](https://batteries-not-included.batteries-not-included.workers.dev/batteries/films/holly.mp4) | 0:15 | Pairing a gift with a past purchase |
+| [Gizmo](https://batteries-not-included.batteries-not-included.workers.dev/batteries/films/gizmo.mp4) | 0:15 | Finding the battery size and count in the manual |
+| [Scout](https://batteries-not-included.batteries-not-included.workers.dev/batteries/films/scout.mp4) | 0:15 | Checking the budget and getting approval |
+| [Technical walkthrough](https://batteries-not-included.batteries-not-included.workers.dev/batteries/films/setup.mp4) | 1:12 | Configuring private Grok Bots, webhook routines, 1Password Environments, `op run` and the reply tunnel |
+
+The [film library](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) includes playback controls, English captions and MP4 downloads. The films use original illustrations, a locally synthesized voice (Kokoro), and an original score. The Christmas story uses a fictional train and simulated shopping. The technical walkthrough illustrates the private host with masked example values. All five films play without Bot credits or a login.
 
 ## Quickstart
 
@@ -15,23 +28,23 @@ npm ci
 npm run dev
 ```
 
-Open [the app](http://127.0.0.1:5182/batteries/) and select **How does it work?** to start the [24-second replay](http://127.0.0.1:5182/batteries/#story). You can pause, replay or jump to any Bot. With reduced motion enabled, press Play to begin. Set `PORT` if 5182 is busy.
+Open [the app](http://127.0.0.1:5182/batteries/) and select **How does it work?** to open the [film library](http://127.0.0.1:5182/batteries/#story). Select a title to play, then choose **Try the red train** to follow along. Set `PORT` if 5182 is busy.
 
 ## Try the demo
 
 | Screen | What to try |
 | --- | --- |
-| Gift team | Start a local replay. Confirm the family needs a helmet and knows the size. Approve Scout’s simulated cart, then see what Gizmo finds. Restart with “Helmet already purchased” to skip the duplicate. |
-| Demo gifts | Set a $40 budget for the fictional $38 train. Four AAs bring it to $44. Mark them as already at home, pack the gift, then choose **Send to Purchaser**. |
+| Demo gifts | Start with Milo’s red train and the default $45 budget. Choose **Check this gift**, review all three recommendations, then choose **Add to packing list**. Try the “already have this” option to skip the batteries. |
+| Gift team | Explore a separate shopping example with a helmet and an IKEA locomotive. Confirm a size, approve Scout’s cart and see what Gizmo finds. |
 | Real products | Compare the LILLABO train and AAA batteries, [iPhone 18 Pro and wall adapter](https://batteries-not-included.batteries-not-included.workers.dev/batteries/?gift=apple#products), Polaroid Flip and i-Type film, or STRÅLA lights and AA batteries. The server checks eight US listings. Stock is online only. |
 | Fake Store | Select electronics, review the prices, then confirm a practice cart. Open a product from the receipt to prepare a Gizmo lookup. |
 | Manual search | With the live host connected, enter a public manufacturer URL or a model description. Check the required items, notes and sources. Reuse or forget saved evidence in this browser. |
 
 All spending, inventory comparisons in the story and checkout decisions are simulated. Fake Store uses its [products and carts API](https://fakestoreapi.com/docs) with a fictional user and the selected product IDs. No shopping account, payment or shipping details are involved. The Christmas story uses a separate catalog because Fake Store doesn’t carry the featured gifts.
 
-## Record the gift team
+## Explore the separate Gift team example
 
-Open the [public gift team](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#team). This replay uses sample receipts, so the recording can show each decision without opening a private inbox, contacting a Bot or charging a card.
+The IKEA LILLABO in this example uses two AAA cells. The fictional red train in the film takes four AAs. Open the [public gift team](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#team). This replay uses sample receipts, so the recording can show each decision without opening a private inbox, contacting a Bot or charging a card.
 
 1. Choose **Ask Holly**. Confirm the helmet size and choose **Ask Scout**.
 2. Review the $34.98 cart, select **Confirm checkout**, then **Ask Gizmo**.
@@ -47,10 +60,10 @@ Open the [public gift team](https://batteries-not-included.batteries-not-include
 
 The [1Password for Agents](https://1password.com/blog/1password-for-ai-agents) integration supports separate, user-approved website sign-ins. This demo uses the 1Password CLI and Environments for webhook authentication. It never requests a store password.
 
-## How the Grok Bots collaborate
+## How the Grok Bots collaborate in Gift team
 
 1. **Holly** looks for complementary gifts in fictional purchase history. A bicycle and a light suggest a helmet. A missing record is a reason to ask about ownership and fit.
-2. **Scout** receives the approved items and compares in-stock offers. In the story, the $19.99 helmet is sold out. A $24.99 helmet and a $9.99 train make a $34.98 cart. The shopper confirms it.
+2. **Scout** receives the approved items and compares in-stock offers. In this example, the $19.99 helmet is sold out. A $24.99 helmet and a $9.99 train make a $34.98 cart. The shopper confirms it.
 3. **Gizmo** checks the exact product against manufacturer sources. [IKEA’s LILLABO listing](https://www.ikea.com/us/en/p/lillabo-battery-operated-locomotive-10433423/) recommends two LADDA HR03 AAA 1.2 V rechargeable batteries sold separately. The [instructions](https://www.ikea.com/us/en/manuals/lillabo-battery-operated-locomotive__AA-2118019-2-100.pdf) provide safety information. The family can pack compatible batteries from home.
 
 4. **Scout** compares battery offers when you choose **Send missing items to Scout**. This works with a saved manual, a fresh lookup or local replay. The team demo uses illustrative prices throughout.

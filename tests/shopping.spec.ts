@@ -35,7 +35,7 @@ test('a Bot receipt is an acknowledgement, never a simulated completion', async 
   await expect(page.getByText(/4 AA batteries put you/)).toBeVisible()
   await page.getByRole('button', { name: 'Back to gifts' }).click()
   await page.getByRole('button', { name: 'Run simulation' }).click()
-  await expect(page.getByRole('listitem')).toHaveCount(6)
+  await expect(page.locator('.checks b')).toHaveText(['Holly', 'Gizmo', 'Scout'])
   expect(posts).toHaveLength(1)
 })
 
@@ -67,11 +67,46 @@ test('uncertain webhook delivery still waits for its own callback without retryi
   expect(sent).toBe(1)
 })
 
+test('the default red train demo finds all four AAs and waits for approval before checkout', async ({ page }) => {
+  const posts: string[] = []
+  page.on('request', req => { if (req.method() === 'POST') posts.push(req.url()) })
+  await page.route('**/api/routines/**', route => route.fulfill({ json: { available: false, publicDemo: true } }))
+  await page.goto('/batteries/')
+  await expect(page.getByRole('button', { name: 'Red toy train', pressed: true })).toBeVisible()
+  await expect(page.getByLabel('Budget')).toHaveValue('45')
+  await page.getByRole('button', { name: 'Check this gift' }).click()
+  const activity = page.getByRole('list', { name: 'Grok Bot activity' })
+  await expect(activity.locator('b')).toHaveText(['Holly', 'Gizmo', 'Scout'])
+  await expect(activity).toContainText('Asking Gizmo to check the manual')
+  await expect(activity.getByRole('listitem')).toHaveText([
+    /Holly.*Red train for Milo’s track/,
+    /Gizmo.*4 AAs sold separately/,
+    /Scout.*4 AA batteries for \$6 · \$44 total/,
+  ], { timeout: 8000 })
+  await page.getByRole('button', { name: 'Show results' }).click()
+  await expect(page.getByRole('heading', { name: '4 AA batteries' })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('$1 left')
+  await expect(page.getByRole('button', { name: 'View packing list' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Add to packing list' }).click()
+  await expect(page.getByText('Scout added the red train and four AAs. Pickup Dec 24.')).toBeVisible()
+  await page.getByRole('button', { name: 'View packing list' }).click()
+  await page.getByRole('button', { name: 'Send to Purchaser' }).click()
+  const cart = page.getByRole('dialog')
+  await expect(cart).toContainText('Scout')
+  await cart.getByRole('button', { name: 'Compare locally' }).click()
+  await expect(cart).toContainText('Red toy train')
+  await expect(cart).toContainText('4 AA batteries')
+  await expect(cart).toContainText('$44.00')
+  await cart.getByRole('button', { name: 'Confirm checkout' }).click()
+  await expect(cart).toContainText('No payment or shipment')
+  expect(posts).toEqual([])
+})
+
 test('a missing accessory changes the budget and packing list', async ({ page }) => {
   await page.goto('/batteries/')
   await page.getByRole('spinbutton', { name: 'Budget' }).fill('40')
   await page.getByRole('button', { name: 'Check this gift' }).click()
-  await expect(page.getByRole('listitem')).toHaveCount(6)
+  await expect(page.getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: 'Show results' }).click()
   await expect(page.getByRole('heading', { name: '4 AA batteries' })).toBeVisible()
   await expect(page.getByRole('status')).toContainText('$4 over budget')

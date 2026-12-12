@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:02.920
+How did we build Batteries Not Included?
+
+00:00:02.920 --> 00:00:05.380
+It starts with three private Grok Bots.
+
+00:00:06.350 --> 00:00:08.420
+Create Holly, the gift finder.
+
+00:00:08.420 --> 00:00:10.890
+Give her the instructions in the bots folder.
+
+00:00:10.890 --> 00:00:13.840
+She checks past purchases for a good match.
+
+00:00:14.350 --> 00:00:16.560
+Gizmo gets the manual search.
+
+00:00:16.560 --> 00:00:20.530
+He checks what the manufacturer includes
+and flags missing parts.
+
+00:00:21.350 --> 00:00:24.720
+Scout compares in-stock offers
+for approved items.
+
+00:00:24.720 --> 00:00:27.850
+We simulate checkout, so nobody gets charged.
+
+00:00:28.350 --> 00:00:31.970
+In each Bot, create one routine
+with an incoming webhook.
+
+00:00:31.970 --> 00:00:35.160
+Copy its unique URL and secret key.
+
+00:00:36.350 --> 00:00:39.840
+Save all three pairs in a single
+1Password Environment.
+
+00:00:39.840 --> 00:00:43.000
+Gizmo uses the variables named BATTERIES.
+
+00:00:43.350 --> 00:00:46.220
+Install the dependencies, build the app,
+
+00:00:46.220 --> 00:00:47.840
+then run the Bot script.
+
+00:00:47.840 --> 00:00:50.170
+Enter the Environment ID when prompted.
+
+00:00:51.350 --> 00:00:53.550
+The script calls op run.
+
+00:00:53.550 --> 00:00:56.520
+The 1Password command line tool
+injects secrets
+
+00:00:56.520 --> 00:00:58.600
+into the private server at launch.
+
+00:00:59.350 --> 00:01:01.750
+The server posts a job to the webhook.
+
+00:01:01.750 --> 00:01:04.110
+The Bot replies through a one-time link,
+
+00:01:04.110 --> 00:01:06.460
+and the page updates automatically.
+
+00:01:07.350 --> 00:01:11.540
+The public demo replays the story
+without using any private keys.

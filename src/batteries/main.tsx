@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeft, ArrowRight, BookOpen, Check, ClipboardList, CirclePlay, ShoppingBasket, Store, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ClipboardList, CirclePlay, ShoppingBasket, Store, Users, WifiOff } from 'lucide-react'
 import * as Sentry from '@sentry/react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '../monitoring'
-import { elves, gifts, planGift, type GiftId } from '../../shared/batteries'
+import { giftBots, gifts, planGift, type GiftId } from '../../shared/batteries'
 import { Art } from './Art'
 import { RoutineReceipt, useRoutine } from './Routine'
 import { Products } from './Products'
 import { Manual } from './Manual'
-import { Story } from './Story'
+import { Story, storyDuration } from './Story'
 import { Vault } from './Vault'
 import { StruckNot } from './Wordmark'
 import { FakeStore } from './FakeStore'
@@ -39,17 +39,19 @@ function Checks({ plan, finish }: { plan: ReturnType<typeof planGift>; finish: (
     return () => window.clearInterval(timer)
   }, [])
   useEffect(() => {
-    if (second >= duration + 2) finish()
+    if (second >= duration + 7) finish()
   }, [second, duration, finish])
   return <>
+    <div className="eyebrow">Grok Bots · Simulation</div>
     <h1 className="display">Gift check</h1>
-    <ul className="checks" aria-label="Simulated elf activity">
-      {elves.map((elf, i) => {
-        const event = plan.events.findLast(e => e.elf === i && e.at <= second)!
-        return <li key={elf.name}>
+    <ul className="checks" aria-label="Grok Bot activity">
+      {giftBots.map(bot => {
+        const event = plan.events.findLast(e => e.bot === bot && e.at <= second)!
+        return <li key={bot}>
           {event.status === 'done' ? <Check size={19} strokeWidth={3} aria-label="Done" />
+            : event.status === 'offline' ? <WifiOff size={19} aria-label="Offline" />
             : <span className="spinner" aria-label="Checking" />}
-          <b>{elf.name}</b>
+          <b>{bot}</b>
           <span>{event.text}</span>
         </li>
       })}
@@ -233,7 +235,7 @@ function App() {
         </button>}
     </header>
     {(teamMounted || team) && <div className="team-view" hidden={!team}><Team visible={team}/></div>}
-    {team ? null : store ? <FakeStore onManual={title => { setModel(title); switchCatalog('#manual') }}/> : story ? <Story close={() => switchCatalog('#team')}/> : manual ? <Manual routine={routine} initialProduct={model}/> : real ? <Products routine={routine} /> : <>
+    {team ? null : store ? <FakeStore onManual={title => { setModel(title); switchCatalog('#manual') }}/> : story ? <Story close={goHome}/> : manual ? <Manual routine={routine} initialProduct={model}/> : real ? <Products routine={routine} /> : <>
     {!inList && !routine.receipt && phase !== 'start' && giftNav}
     <main ref={home} className={building ? 'gift-builder' : undefined} tabIndex={-1} aria-label={inList ? 'Packing list' : gift.name}>
       {inList ? <PackingList packed={packed} edit={choose}
@@ -248,7 +250,7 @@ function App() {
               <div className="gift-limit">
                 <Budget amount={draft.budget} set={updateBudget} />
                 {online && <button className="watch-story" type="button" onClick={() => switchCatalog('#story')}>
-                  <CirclePlay size={21}/><span>How does it work?</span> <small>0:24</small>
+                  <CirclePlay size={21}/><span>How does it work?</span> <small>{storyDuration}</small>
                 </button>}
               </div>
             </div>
@@ -265,15 +267,19 @@ function App() {
                 <button className="bare" type="submit">Run simulation</button>
               </div> : routine.publicDemo && <div className="routine-options">
                 <span>Simulation · No credits or purchases</span>
-                <button className="bare" type="button" onClick={() => switchCatalog('#team')}>Meet the Bots</button>
+                <button className="bare" type="button" onClick={() => switchCatalog('#story')}>Meet the Bots</button>
               </div>}
             </section>
           </>}
           {phase === 'checking' && <Checks plan={plan} finish={() => setPhase('review')} />}
           {(reviewing || isPacked) && <>
-            <div className="eyebrow">{isPacked ? 'On the packing list' : 'Missing from the box'}</div>
+            <div className="eyebrow">{isPacked ? 'On the packing list' : 'Gizmo · Missing from the box'}</div>
             <h1 className="display" aria-live="polite">{isPacked ? 'Ready to wrap' : gift.extra}</h1>
-            <p>{isPacked ? plan.summary : gift.need}</p>
+            <p>{isPacked ? plan.summary : <>
+              {gift.need}{' '}
+              {draft.haveExtra ? 'Scout will skip this item.' :
+                `Scout can add ${id === 'earpods' ? 'an adapter' : 'a pack'} for ${price(gift.extraPrice)}.`}
+            </>}</p>
             <div className="items">
               <div>{gift.name} <b>{price(gift.price)}</b></div>
               <div>{gift.extra} <b>{draft.haveExtra ? 'At home' : price(gift.extraPrice)}</b></div>
@@ -308,7 +314,7 @@ function App() {
         </form>}
         <figure key={id}>
           <div className="picture">
-            <Art id={id} />
+            <Art id={id} packed={isPacked} />
             <span className="burst" aria-label={'Gift price ' + price(gift.price)}>
               <small>$</small>{gift.price}
             </span>

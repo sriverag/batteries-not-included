@@ -70,7 +70,7 @@ test('wrapped manual steps, shopping links, buttons and receipt rows keep icons 
 test('the demo icon and duration align with the first line on phones and desktops', async ({ page }) => {
   await page.goto('/batteries/')
   const button = page.getByRole('button', { name: /How does it work\?/ })
-  await expect(button.locator('small')).toHaveText('0:24')
+  await expect(button.locator('small')).toHaveText('1:22')
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 })
     await expectFirstLine(button, false)

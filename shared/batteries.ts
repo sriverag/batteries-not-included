@@ -3,7 +3,7 @@ export const gifts = {
   train: {
     name: 'Red toy train', price: 38, extra: '4 AA batteries', extraPrice: 6, budget: 45,
     recipient: 'Milo', note: 'A red train to run around the tree.', deadline: 'Dec 24',
-    need: 'The engine takes four AAs. The box has none.',
+    need: 'The train manual calls for four AAs, sold separately.',
     box: 'Train and track included. No AA batteries.',
     fit: 'The locomotive requires four AA batteries. The pack contains four AAs.',
     stock: { gift: true, extra: true }, pickup: 'Dec 24',
@@ -28,31 +28,28 @@ export const gifts = {
 
 export type GiftId = keyof typeof gifts
 
-export const elves = [
-  { name: 'Sparky', role: 'Compatibility' },
-  { name: 'Gizmo', role: 'Box contents' },
-  { name: 'Jingle', role: 'Gift search' },
-  { name: 'Holly', role: 'Extras' },
-  { name: 'Buddy', role: 'Budget' },
-  { name: 'Rudolph', role: 'Delivery' },
-] as const
+export const giftBots = ['Holly', 'Gizmo', 'Scout'] as const
 
 const checks = {
   train: {
-    hunt: 'Looking for a red locomotive', inspect: 'Checking the battery compartment',
-    box: 'Track included, batteries missing', match: 'Engine needs four AAs',
+    idea: 'Red train for Milo’s track',
+    finding: 'Train manual · 4 AAs sold separately',
+    added: 'the red train and four AAs',
   },
   camera: {
-    hunt: 'Finding a print-on-the-spot camera', inspect: 'Checking the film format',
-    box: 'Strap included, film missing', match: 'Mini film fits this camera',
+    idea: 'Instant camera for June’s photos',
+    finding: 'Camera manual · Mini film sold separately',
+    added: 'the camera and ten sheets of film',
   },
   earpods: {
-    hunt: 'Finding the wired model', inspect: 'Comparing the plug and phone port',
-    box: '3.5 mm plug, no adapter', match: 'USB-C to 3.5 mm audio confirmed',
+    idea: 'Wired EarPods for Leo',
+    finding: 'The 3.5 mm plug needs a USB-C adapter',
+    added: 'the EarPods and a USB-C adapter',
   },
 }
 
-type GiftEvent = { at: number; elf: number; text: string; status: 'working' | 'done' | 'offline' }
+type GiftBot = typeof giftBots[number]
+type GiftEvent = { at: number; bot: GiftBot; text: string; status: 'working' | 'done' | 'offline' }
 type Options = { budget: number; haveExtra: boolean; outage: boolean }
 
 export function planGift(id: GiftId, { budget, haveExtra, outage }: Options) {
@@ -61,36 +58,31 @@ export function planGift(id: GiftId, { budget, haveExtra, outage }: Options) {
   const total = gift.price + (haveExtra ? 0 : gift.extraPrice)
   const gap = Math.max(0, total - budget)
   const ready = gap === 0
-  const summary = ready
-    ? `Everything for ${gift.recipient} fits the budget. Pickup ${gift.deadline}.`
-    : `The complete gift is $${gap} over budget.`
+  const summary = !ready ? `The complete gift is $${gap} over budget.`
+    : haveExtra ? `Scout added only ${gift.recipient}’s gift. Pickup ${gift.pickup}.`
+    : `Scout added ${check.added}. Pickup ${gift.pickup}.`
 
   const events: GiftEvent[] = []
-  function add(at: number, elf: number, text: string, status: GiftEvent['status'] = 'working') {
-    events.push({ at, elf, text, status })
+  function add(at: number, bot: GiftBot, text: string, status: GiftEvent['status'] = 'working') {
+    events.push({ at, bot, text, status })
   }
 
-  add(0, 0, check.inspect)
-  add(0, 1, 'Reading the packing list')
-  add(0, 2, check.hunt)
-  add(0, 3, haveExtra ? 'Checking what’s already at home' : 'Looking up local stock')
-  add(0, 4, `Checking the $${budget} limit`)
-  add(0, 5, `Looking for pickup by ${gift.deadline}`)
-  add(3, 2, `${gift.name} found for $${gift.price}`, 'done')
-  add(5, 1, check.box, 'done')
+  add(0, 'Holly', `Checking ${gift.recipient}’s wish and past gifts`)
+  add(0, 'Gizmo', 'Matching the model to the box')
+  add(0, 'Scout', `Checking prices for pickup ${gift.pickup}`)
+  add(5, 'Holly', check.idea, 'done')
+  add(5, 'Scout', 'Asking Gizmo to check the manual')
   if (outage) {
-    add(7, 0, 'Offline. Gizmo took over.', 'offline')
-    add(7, 1, 'Taking over Sparky’s check')
+    add(5, 'Gizmo', 'Offline. Scout took over.', 'offline')
+    add(7, 'Scout', 'Checking the saved manual')
+    add(11, 'Scout', check.finding)
   } else {
-    add(7, 0, 'Matching the missing part')
+    add(5, 'Gizmo', 'Reading the manufacturer’s instructions')
+    add(11, 'Gizmo', check.finding, 'done')
   }
-  add(10, outage ? 1 : 0, check.match, 'done')
-  add(12, 3, haveExtra ? `${gift.extra} at home` : `${gift.extra} in stock`)
-  add(14, 5, haveExtra ? 'Checking the store pickup window' : 'Finding both at the same store')
-  add(16, 3, haveExtra ? 'Use what’s at home for $0' : `Add ${gift.extra} for $${gift.extraPrice}`, 'done')
-  add(18, 4, `Adding up ${gift.recipient}’s gift`)
-  add(20, 5, `Pickup available ${gift.deadline}`, 'done')
-  add(22, 4, ready ? `$${total} total, $${budget - total} left` : `$${total} total, $${gap} over budget`, 'done')
+  add(15, 'Scout', haveExtra ? 'Skipping supplies already at home' : `Finding ${gift.extra} in stock`)
+  const offer = haveExtra ? 'Use yours for $0' : `${gift.extra} for $${gift.extraPrice}`
+  add(20, 'Scout', `${offer} · $${total} total`, 'done')
 
   return { total, gap, ready, summary, events }
 }

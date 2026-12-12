@@ -19,25 +19,38 @@ test('the budget comes before the toy selection and art, and survives gift chang
   await expect(budget).toHaveValue('75')
 })
 
-test('Christmas replay is seekable, links to the team and never starts a paid job', async ({ page }) => {
+test('all five Christmas films play, seek and download without starting a paid job', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const posts: string[] = []
   page.on('request', req => { if (req.method() === 'POST') posts.push(req.url()) })
   await page.goto('/batteries/')
-  await page.getByRole('button', { name: 'How does it work?' }).click()
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await page.getByRole('button', { name: 'Jump to Scout' }).click()
-  await expect(page.getByText(/Bike shop · Sold out/)).toBeVisible()
-  await page.getByRole('button', { name: 'Jump to Gizmo' }).click()
-  await expect(page.getByRole('link', { name: 'IKEA listing' })).toBeVisible()
-  await page.getByRole('slider').press('End')
-  await expect(page.getByText('Ready for morning.')).toBeVisible()
-  await page.getByRole('button', { name: 'Replay' }).click()
-  await page.getByRole('button', { name: 'Back to Gift team' }).click()
-  await expect(page.getByRole('button', { name: 'Ask Holly' })).toBeVisible()
-  await page.getByRole('button', { name: 'Batteries Not Included home' }).click()
-  await expect(page.getByLabel('Budget')).toBeVisible()
+  await page.getByRole('button', { name: /How does it work/ }).click()
+  const video = page.locator('video')
+  await expect(video).toHaveJSProperty('paused', true)
+  const choices = page.getByRole('group', { name: 'Choose a film' }).getByRole('button')
+  await expect(choices).toHaveCount(5)
+  const films = [['red-train', 82], ['holly', 15], ['gizmo', 15], ['scout', 15], ['setup', 72]] as const
+  for (const [index, [id, duration]] of films.entries()) {
+    await choices.nth(index).click()
+    const path = '/batteries/films/' + id
+    await expect(video).toHaveAttribute('src', path + '.mp4')
+    await expect(page.getByRole('link', { name: /Download/ })).toHaveAttribute('href', path + '.mp4')
+    await expect(video.locator('track')).toHaveAttribute('src', path + '.vtt')
+    await expect.poll(() => video.evaluate(v => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(0)
+    await expect(video).toHaveJSProperty('duration', duration)
+    await video.evaluate((v, t) => {
+      const player = v as HTMLVideoElement
+      player.pause()
+      player.textTracks[0].mode = 'showing'
+      player.currentTime = t - 2
+    }, duration)
+    await expect.poll(() => video.evaluate(v => (v as HTMLVideoElement).textTracks[0].cues?.length ?? 0)).toBeGreaterThan(2)
+    await expect(video).toHaveJSProperty('seeking', false)
+    await expect(video).toHaveJSProperty('currentTime', duration - 2)
+  }
+  await page.getByRole('button', { name: 'Try the red train' }).click()
+  await expect(page.getByLabel('Budget')).toHaveValue('45')
+  await expect(page.getByRole('button', { name: 'Red toy train' })).toHaveAttribute('aria-pressed', 'true')
   expect(posts).toEqual([])
 })
 
