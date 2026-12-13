@@ -50,7 +50,7 @@ header:has(.catalog-switch) { flex-wrap: wrap }
 .slip-total strong { font-weight: 950 }
 .store-slip details { margin-top: 1em; font-size: .86em }
 .store-slip summary { cursor: pointer; font-weight: 800; padding-block: 5px }
-nav.store-choices { grid-template-columns: repeat(4, 1fr) }
+nav.store-choices { grid-template-columns: repeat(5, minmax(0, 1fr)) }
 .store-choices button { font-size: clamp(16px, 1.65vw, 26px); padding-inline: 8px; gap: .5em }
 @media (max-width: 1130px) {
   header:has(.catalog-switch) { gap: 12px }
@@ -76,6 +76,12 @@ nav.store-choices { grid-template-columns: repeat(4, 1fr) }
   .real-products .owned { margin-bottom: .35em }
   .store-choices button { padding: 10px 3px; font-size: 14px; gap: 6px; line-height: 1.1 }
   .store-choices svg { height: 19px }
+}
+@media (max-width: 510px) {
+  nav.store-choices { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .store-choices button { grid-column: span 2 }
+  .store-choices button:nth-child(n + 4) { grid-column: span 3; border-top: 2px solid var(--ink) }
+  .store-choices button:nth-child(4) { border-left: 0 }
 }
 .live-ikea { margin-top: 12px }
 .live-ikea .bare, .host-link .bare { font-size: clamp(15px, 3.4cqw, 19px); color: inherit; min-height: 36px }

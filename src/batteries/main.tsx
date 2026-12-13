@@ -16,6 +16,7 @@ import { Vault } from './Vault'
 import { StruckNot } from './Wordmark'
 import { FakeStore } from './FakeStore'
 import { Team } from './Team'
+import { Coffee } from './Coffee'
 import { Budget } from './Budget'
 import { Purchaser } from './Purchaser'
 import './style.css'
@@ -103,7 +104,7 @@ function App() {
   const route = () => {
     // Keep previously shared train links working.
     const hash = location.hash === '#starry' ? '#bob' : location.hash
-    return online && ['#products', '#manual', '#team', '#story', '#store', '#bob'].includes(hash) ? hash : ''
+    return online && ['#products', '#manual', '#team', '#story', '#store', '#bob', '#coffee'].includes(hash) ? hash : ''
   }
   const [view, setView] = useState(route)
   useEffect(() => {
@@ -241,7 +242,7 @@ function App() {
         </button>}
     </header>
     {(teamMounted || team) && <div className="team-view" hidden={!team}><Team visible={team}/></div>}
-    {team ? null : view === '#bob' ? <main className="train-replay">
+    {team ? null : view === '#coffee' ? <Coffee/> : view === '#bob' ? <main className="train-replay">
       <p>Gizmo found the instructions. Let’s build Milo’s track in three steps.</p>
       <TrainGuide />
       <button className="bare" onClick={goHome}><ArrowLeft size={18}/> Try the red train</button>

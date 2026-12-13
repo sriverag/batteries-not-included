@@ -7,11 +7,11 @@ import { getProduct } from './productData.ts'
 import { createFakeStore, storeOffers, submitCart } from './fakeStore.ts'
 import { createReplies, receiptLifetime } from './replies.ts'
 import { cleanProduct } from '../shared/manual.ts'
-import { parseReply } from '../shared/manualReply.ts'
+import { verifiedIkeaPair } from '../shared/ikea.ts'
 import { assemblyEvidence, parseGuide, type AssemblyGuide } from '../shared/assembly.ts'
 import { shops, supplyOffers } from '../shared/team.ts'
 import { purchaseOffers } from '../shared/purchaser.ts'
-import { affinity } from '../shared/affinity.ts'
+import { affinity, coffeeMatch } from '../shared/affinity.ts'
 import { createMailbox } from './agentMail.ts'
 import { createHollySchedule } from './hollySchedule.ts'
 import { createStripeCheckout } from './stripe.ts'
@@ -44,7 +44,7 @@ function localHost(req: Request) {
     && ((req.method === 'GET' && !origin) || origin === req.protocol + '://' + host)
 }
 
-// Scout can only use the train and optional pack backed by a completed
+// Scout can only use an approved IKEA product and optional pack backed by a completed
 // Gizmo request and an unexpired server quote. Never forward Bot prose.
 function ikeaPacket(requestId: string, data: Record<string, unknown>, quotes: Map<string, StoreQuote>,
   receipts: Map<string, Receipt>, replies: ReturnType<typeof createReplies>) {
@@ -55,29 +55,23 @@ function ikeaPacket(requestId: string, data: Record<string, unknown>, quotes: Ma
 
   const quote = quotes.get(quoteId)
   if (!quote || Date.now() - Date.parse(quote.checkedAt) >= quoteLifetimeMs) return 'expired'
-  if (quote.giftId !== 'lillabo' || quote.gift.inStock !== true || (!haveExtra && quote.extra.inStock !== true)
+  if ((quote.giftId !== 'lillabo' && quote.giftId !== 'produkt') || quote.gift.inStock !== true || (!haveExtra && quote.extra.inStock !== true)
     || quote.gift.cents + (haveExtra ? 0 : quote.extra.cents) > budget * 100) return
 
   const receipt = receipts.get(manualId)
   const result = replies.read(manualId)
   if (!receipt || !result?.result || result.status !== 'complete') return
   const job = JSON.parse(receipt.body)
-  const train = products.lillabo
-  if (job.kind !== 'manual' || job.product !== train.url) return
-  const manual = parseReply(result.result, manualId)
-  if (!manual.name || !/\bLILLABO\b/i.test(manual.name) || manual.noExtras ||
-    !manual.sources.some(source => source.url.href === train.url)) return
+  const product = products[quote.giftId]
+  if (job.kind !== 'manual' || job.product !== product.url ||
+    !verifiedIkeaPair(quote.giftId, result.result, manualId)) return
 
-  // Check the original BUY line as well as the parsed result. The display
-  // parser can normalize battery advice, but must never invent a quantity.
-  const requiresPair = (item: string) => /(?:\b|2x)AAAs?\b/i.test(item)
-    && /(?:^|[^\w.,])(?:two\b|2(?=\s*[x×]|\b)(?![.,]\d))/i.test(item)
-  if (!manual.items.some(requiresPair) || !result.result.split(/\r?\n/).some(line =>
-    /^\s*BUY\s*\|/i.test(line) && requiresPair(line.split('|')[1]))) return
-
+  const frother = quote.giftId === 'produkt'
   const offers = [
-    { id: 'L1', item: 'train', name: train.name, cents: quote.gift.cents, store: 'IKEA US', inStock: true },
-    { id: 'L2', item: 'batteries', name: train.extra, cents: quote.extra.cents, store: 'IKEA US', inStock: true },
+    { id: frother ? 'P1' : 'L1', item: frother ? 'frother' : 'train', name: product.name,
+      cents: quote.gift.cents, store: 'IKEA US', inStock: true },
+    { id: frother ? 'P2' : 'L2', item: 'batteries', name: product.extra,
+      cents: quote.extra.cents, store: 'IKEA US', inStock: true },
   ].slice(0, haveExtra ? 1 : 2)
   return { requestId, kind: 'scout', mock: true, gizmoRef: manualId.slice(0, 8), budget,
     checkedAt: quote.checkedAt, approvedItems: offers.map(offer => offer.item), offers, currency: 'USD' }
@@ -103,6 +97,14 @@ function packet(requestId: string, data: Record<string, unknown>, quotes: Map<st
     const catalog = purchaseOffers(data.items)
     if (!catalog) return
     return { requestId, kind: 'scout', mock: true, ...catalog, currency: 'USD' }
+  }
+  if (data.kind === 'coffee') {
+    if (Object.keys(data).length !== 3 || typeof data.snapshotId !== 'string' || !uuid.test(data.snapshotId)) return
+    const history = mailbox.coffeeHistory(data.snapshotId)
+    const match = history && coffeeMatch(history)
+    if (!history || !match) return 'expired'
+    return { requestId, kind: 'holly', mock: true, scenario: 'coffee', history, planned: [],
+      candidates: [products.produkt.name], allowedChoices: ['FROTHER', 'NONE'], frequentlyBoughtTogether: [match] }
   }
   if (data.kind === 'holly') {
     if (Object.keys(data).length !== 3) return
@@ -366,7 +368,9 @@ export function createRoutines(readListing = getProduct, replies = createReplies
         : assignment.kind === 'starry' ? 'STARRY' : 'BATTERIES')
       if (!hook) return { code: 503, status: 'unavailable' }
       if (recent >= 12 || receipts.size >= 180) return { code: 429, status: 'limited' }
-      const replyUrl = replies.open(requestId, assignment.kind, assignment.kind === 'manual' && webhook('STARRY')
+      const ticket = assignment.kind === 'holly' && 'scenario' in assignment && assignment.scenario === 'coffee'
+        ? 'coffee' : assignment.kind
+      const replyUrl = replies.open(requestId, ticket, assignment.kind === 'manual' && webhook('STARRY')
         ? result => startGuide(requestId, result) : onComplete)
       if (!replyUrl) return { code: 503, status: 'unavailable' }
       // Store the probe and dispatch as one promise. Concurrent duplicate

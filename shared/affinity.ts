@@ -11,11 +11,16 @@ export const railwayOrders = [
   { id: 'BNI-105', item: 'Railway bridge', shop: 'Maple Playroom', price: '$12.00' },
 ]
 
+export const coffeeOrder = { id: 'BNI-106', item: 'Coffee maker', shop: 'Evergreen Coffee', price: '$49.00' }
+// Recognize an existing frother so Maya never receives a duplicate suggestion.
+export const frotherOrder = { id: 'BNI-107', item: 'Milk frother', shop: 'IKEA', price: '$3.99' }
+
 export type ReceiptSnapshot = {
   snapshotId: string
   checkedAt: number
   items: string[]
   railwayItems?: string[]
+  coffeeItems?: string[]
   ignoredDaily?: number
 }
 
@@ -29,6 +34,18 @@ const baskets = [
   ['Bicycle', 'Bicycle helmet'],
 ]
 const bikeOrders = baskets.filter(order => order.includes('Bicycle'))
+const coffeeBaskets = [
+  ['Coffee maker', 'Milk frother'],
+  ['Coffee maker', 'Travel mug'],
+  ['Coffee maker', 'Milk frother', 'Travel mug'],
+  ['Coffee maker', 'Milk frother'],
+]
+
+export function coffeeMatch(items: string[]) {
+  if (!items.includes(coffeeOrder.item) || items.includes(frotherOrder.item)) return
+  return { item: frotherOrder.item, count: coffeeBaskets.filter(b => b.includes(frotherOrder.item)).length,
+    total: coffeeBaskets.length }
+}
 
 function key(name: string) {
   return name.trim().toLowerCase().replace(/^bicycle /, 'bike ').replace(/^helmet$/, 'bike helmet')

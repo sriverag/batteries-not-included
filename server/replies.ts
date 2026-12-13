@@ -21,6 +21,7 @@ function matches(ticket: Ticket, text: string) {
   // Check the envelope here. The application also verifies the actual offers,
   // previous purchases, product and sources before applying them to a cart.
   switch (ticket.kind) {
+    case 'coffee': return /^[ \t]*\|[ \t]*(?:FROTHER|NONE)[ \t]*\|[ \t]*[^|\r\n]{1,240}$/i.test(answer)
     case 'holly': return /^\s*\|\s*(?:HELMET|NONE)\s*\|\s*\S/i.test(answer)
     case 'scout': return /^\s*\|\s*CART\s*\|\s*\S/i.test(answer)
     case 'manual': return /^\s*\|\s*\S/.test(answer) && /\n\s*(?:BUY|CHECK)\s*\|\s*\S/i.test(answer)

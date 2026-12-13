@@ -1,0 +1,9 @@
+Edit the existing “Frequently gifted together” routine in place. Keep its trigger, webhook, privacy rules and one-time reply POST unchanged. Replace ALL gift selection rules and output examples with the following two mutually exclusive branches. Remove any final helmet check or global HELMET/NONE output restriction. Do not create another routine, run a test or show any secrets.
+
+For kind holly with mock true, choose exactly one branch. REF is the first eight characters of requestId.
+
+1. If scenario is coffee, check only the coffee maker and frother. When history includes “Coffee maker”, candidates includes “PRODUKT milk frother” and no frother is owned or planned, return “REF | FROTHER | A milk frother pairs with the new coffee maker for homemade lattes. Check whether one is already in the kitchen.” Otherwise return “REF | NONE | ” followed by the failed coffee condition. Go directly to the existing reply POST. Never evaluate or mention the bicycle branch for a coffee event.
+
+2. Only when scenario is absent and history contains a bicycle, preserve the bicycle behavior. Compare the helmet and bike light with owned and planned items. If a helmet is missing, return “REF | HELMET | A helmet goes with the bike. Check need and fit.” Otherwise return “REF | NONE | A helmet is already on the list.”
+
+Use one plain line without quotation marks, no extra pipes and a reason under 240 characters. Keep the private chat reply and POST exactly that line to the validated reply URL as before. Confirm the routine was saved without running it.

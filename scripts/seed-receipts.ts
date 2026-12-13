@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react'
-import { createMailbox, dailyDelivered, mailConfig, seedDaily, seedReceipts } from '../server/agentMail.ts'
+import { createMailbox, dailyDelivered, mailConfig, seedCoffee, seedDaily, seedReceipts } from '../server/agentMail.ts'
+import { coffeeOrder } from '../shared/affinity.ts'
 
 const config = mailConfig()
 if (!config) {
@@ -8,18 +9,20 @@ if (!config) {
 }
 try {
   const args = process.argv.slice(2)
-  if (args.length > 1 || args.some(arg => !['--helmet', '--daily'].includes(arg))) {
-    process.stderr.write('Use mail:seed with no option, --daily or --helmet.\n')
+  if (args.length > 1 || args.some(arg => !['--helmet', '--daily', '--coffee'].includes(arg))) {
+    process.stderr.write('Use mail:seed with no option, --daily, --coffee or --helmet.\n')
     process.exit(1)
   }
   const includeHelmet = args.includes('--helmet')
   const daily = args.includes('--daily')
-  const sent = daily ? await seedDaily(config) : await seedReceipts(config, includeHelmet)
+  const coffee = args.includes('--coffee')
+  const sent = coffee ? await seedCoffee(config) : daily ? await seedDaily(config) : await seedReceipts(config, includeHelmet)
   process.stdout.write('Demo messages accepted for delivery: ' + sent + '.\n')
   for (let attempt = 0; attempt < 7; attempt++) {
     if (attempt) await new Promise(resolve => setTimeout(resolve, 5000))
-    const delivered = daily ? await dailyDelivered(config) : await createMailbox(config).refresh().then(({ items }) =>
-      items.includes('Bicycle') && items.includes('Bike light') && (!includeHelmet || items.includes('Bicycle helmet')))
+    const delivered = daily ? await dailyDelivered(config) : await createMailbox(config).refresh().then(({ items, coffeeItems }) =>
+      coffee ? coffeeItems?.includes(coffeeOrder.item) :
+        items.includes('Bicycle') && items.includes('Bike light') && (!includeHelmet || items.includes('Bicycle helmet')))
     if (delivered) {
       process.stdout.write('Verified the requested demo messages in AgentMail.\n')
       process.exit(0)

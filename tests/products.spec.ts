@@ -208,3 +208,19 @@ test('returning home stops the previous lookup and keeps an unsourced follow-up 
   await expect(page.getByText(/Saved manuals/)).toHaveCount(0)
   expect(posts).toHaveLength(2)
 })
+
+test('the public coffee gift has an IKEA quote and product handoff without Bot calls', async ({ page }) => {
+  await page.route('**/api/routines/**', route => {
+    expect(route.request().method()).toBe('GET')
+    return route.fulfill({ json: route.request().url().endsWith('/produkt') ?
+      quote('produkt', 399, 999) : { available: false, publicDemo: true } })
+  })
+  await page.goto('/batteries/?gift=produkt#products')
+  await page.getByRole('button', { name: 'Check budget' }).click()
+  await expect(page.getByText(/1.02 left/)).toBeVisible()
+  await page.getByRole('checkbox', { name: products.produkt.owned }).check()
+  await expect(page.getByText(/11.01 left/)).toBeVisible()
+  await page.getByText('Use live Grok Bots').click()
+  await expect(page.getByRole('link', { name: 'Continue on this computer' })).toHaveAttribute('href',
+    'http://127.0.0.1:5182/batteries/?gift=produkt&budget=15&owned=1#products')
+})

@@ -1,0 +1,25 @@
+.frother-setup {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  width: 100%;
+  gap: 5%;
+  border-top: 3px solid var(--ink);
+  margin-block: 1.5rem;
+  padding-top: 1.4rem;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.45;
+}
+.frother-setup h2 { font-size: clamp(26px, 2.9vw, 40px); line-height: 1.1; letter-spacing: -.04em; margin: .32em 0 }
+.frother-setup ol { padding-inline-start: 1.5em; margin: 0 }
+.frother-setup li { padding: 0 0 .6em .2em }
+.frother-setup li::marker { color: var(--red); font-weight: 900 }
+.frother-sources { display: flex; flex-wrap: wrap; gap: .6em 1.2em; margin-top: .3em }
+.frother-sources a { font-size: .89em; font-weight: 800; color: inherit; text-underline-offset: .19em }
+@media (max-width: 760px) {
+  .frother-setup { grid-template-columns: 1fr; gap: 1em }
+}
+main:has(> .frother-setup) { height: auto; row-gap: 12px; align-content: center }
+main:has(> .frother-setup) > * { flex-shrink: 0 }
+.coffee-link { text-decoration: none; text-align: left }
+.coffee-link svg { flex-shrink: 0 }

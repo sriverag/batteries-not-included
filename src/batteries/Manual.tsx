@@ -6,11 +6,13 @@ import { parseReply, listManuals, forgetManual, type SavedManual } from '../../s
 import { productIds, products, type ProductId } from '../../shared/products'
 import { RoutineReceipt, type useRoutine } from './Routine'
 import { Assembly, bobCredit } from './Assembly'
+import { FrotherSetup } from './FrotherSetup'
 import './manual.css'
 
 const tableManual = 'https://www.ikea.com/us/en/p/lack-side-table-white-30449908/'
 
 const samples: Record<ProductId, { label: string; query: string; need: string; guide?: [string, string] }> = {
+  produkt: { label: 'IKEA PRODUKT', query: products.produkt.url, need: '2 × AA batteries' },
   lillabo: {
     label: 'IKEA LILLABO', query: products.lillabo.url, need: '2 × AAA (HR03) 1.2 V batteries',
     guide: ['IKEA safety instructions (PDF)', 'https://www.ikea.com/us/en/manuals/lillabo-battery-operated-locomotive__AA-2118019-2-100.pdf'],
@@ -107,6 +109,7 @@ function PublicManual({ initialProduct }: { initialProduct: string }) {
           <span>{samples[selected].need}</span>
         </label></li></ul>
         <p>{item.fit}</p>
+        {selected === 'produkt' && <a className="bare" href="?gift=produkt#products">Check IKEA prices <ArrowRight size={18}/></a>}
         <div className="manual-source">
           <a href={item.url} target="_blank" rel="noopener noreferrer">{item.store} product details <ArrowUpRight size={15}/></a>
           <a href={item.extraUrl} target="_blank" rel="noopener noreferrer">{item.extra} <ArrowUpRight size={15}/></a>
@@ -120,6 +123,7 @@ function PublicManual({ initialProduct }: { initialProduct: string }) {
         <p>This product has no saved example. Use the private host to check its manual.</p>
       </>}
     </section>
+    {selected === 'produkt' && <FrotherSetup/>}
   </main>
 }
 
@@ -220,6 +224,7 @@ export function Manual({ routine, initialProduct = '' }: { routine: ReturnType<t
       {notice && <div role="status" className="manual-notice">{notice}</div>}
     </section>
     <ShoppingList key={reference} list={list} />
+    {list?.sources?.some(s => s.url.href === products.produkt.url) && <FrotherSetup/>}
     {verified && reply && reference && <Assembly key={'guide-' + reference} answer={reply} enabled={routine.bob}
       product={saved?.product ?? value} reference={saved?.reference ?? receipt!.requestId} saved={!!saved} guide={saved?.guide} />}
   </main>

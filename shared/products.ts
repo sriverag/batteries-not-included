@@ -1,5 +1,10 @@
 // These are curated US product pairs. Only price and online availability are
 // refreshed. The box and compatibility notes describe these exact listings.
+const laddaAA = {
+  extra: 'LADDA AA batteries · 4 pack',
+  extraUrl: 'https://www.ikea.com/us/en/p/ladda-rechargeable-battery-hr06-aa-1-2v-00509814/',
+} as const
+
 export const products = {
   lillabo: {
     store: 'IKEA', name: 'LILLABO locomotive', label: 'Toy train', budget: 15,
@@ -32,10 +37,17 @@ export const products = {
     store: 'IKEA', name: 'STRÅLA star lights', label: 'Star lights', budget: 20,
     wish: 'Can we light up all 40 stars on the mantel on Christmas Eve?',
     url: 'https://www.ikea.com/us/en/p/strala-led-lighting-chain-battery-operated-star-00633234/',
-    extra: 'LADDA AA batteries · 4 pack', owned: 'I have three compatible AAs',
-    extraUrl: 'https://www.ikea.com/us/en/p/ladda-rechargeable-battery-hr06-aa-1-2v-00509814/',
+    ...laddaAA, owned: 'I have three compatible AAs',
     box: 'The LED stars are built in. IKEA sells the batteries separately.',
     fit: 'The lights need three AA batteries. The precharged LADDA pack leaves you one spare.',
+  },
+  produkt: {
+    store: 'IKEA', name: 'PRODUKT milk frother', label: 'Milk frother', budget: 15,
+    wish: 'What do I need for a foamy latte on Christmas morning?',
+    url: 'https://www.ikea.com/us/en/p/produkt-milk-frother-black-30301167/',
+    ...laddaAA, owned: 'I have two compatible AAs',
+    box: 'IKEA sells the batteries separately.',
+    fit: 'The frother needs two AA batteries. A four-pack of LADDA AAs leaves two spares.',
   },
 } as const
 

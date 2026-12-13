@@ -10,7 +10,7 @@ import { Affinity } from './Affinity'
 import { Assembly, bobCredit } from './Assembly'
 import { HollySchedule } from './HollySchedule'
 import { Pay, readCheckout } from './Pay'
-import { demoOrders, railwayOrders, type ReceiptSnapshot } from '../../shared/affinity'
+import { coffeeOrder, frotherOrder, demoOrders, railwayOrders, type ReceiptSnapshot } from '../../shared/affinity'
 import './team.css'
 
 const team = ['Holly', 'Scout', 'Gizmo']
@@ -78,6 +78,7 @@ function useReceipts(enabled: boolean, watching: boolean) {
           const data: ReceiptSnapshot = await res.json()
           if (typeof data.snapshotId !== 'string' || !data.snapshotId || !Number.isFinite(data.checkedAt) ||
             !verifiedItems(data.items, demoOrders) ||
+            (data.coffeeItems !== undefined && !verifiedItems(data.coffeeItems, [coffeeOrder, frotherOrder])) ||
             (data.railwayItems !== undefined && !verifiedItems(data.railwayItems, railwayOrders)) ||
             (data.ignoredDaily !== undefined && (!Number.isSafeInteger(data.ignoredDaily) || data.ignoredDaily < 0))) {
             throw new Error('Incomplete receipt lookup')
@@ -151,8 +152,9 @@ export function Team({ visible = true }: { visible?: boolean }) {
   const ready = !tracking || (snapshot?.items.includes('Bicycle') && snapshot.items.includes('Bike light'))
   const owned = tracking ? Boolean(snapshot?.items.includes('Bicycle helmet')) : sampleOwned
   const railway = railwayOrders.filter(order => snapshot?.railwayItems?.includes(order.item))
+  const coffee = [coffeeOrder, frotherOrder].filter(order => snapshot?.coffeeItems?.includes(order.item))
   const receipts = [...demoOrders.filter(order => publicDemo ? owned || order.item !== 'Bicycle helmet' :
-    snapshot?.items.includes(order.item)), ...railway]
+    snapshot?.items.includes(order.item)), ...coffee, ...railway]
 
   useEffect(() => () => activeJob.current?.abort(), [])
   useEffect(() => {
@@ -398,6 +400,8 @@ export function Team({ visible = true }: { visible?: boolean }) {
               Confirm checkout & use saved manual
             </button>}
           </>}
+          {fresh && (!tracking || coffee.includes(coffeeOrder)) && <a className="bare team-story" href="#coffee">
+            <Mail size={19}/> Maya’s coffee maker receipt</a>}
           {fresh && <a className="bare team-story" href="#story"><CirclePlay size={19} /> How does it work?</a>}
         </>}
       </section>

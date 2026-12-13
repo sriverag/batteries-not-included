@@ -33,6 +33,7 @@ test('public examples show sourced essentials, remember checks per product and n
     ['apple', 'iPhone 18 Pro', /20W USB-C Power Adapter/],
     ['polaroid', 'Polaroid Flip', /Color i-Type Film/],
     ['strala', 'IKEA STRÅLA', /3 × AA/],
+    ['produkt', 'IKEA PRODUKT', /2 × AA/],
   ] as const) {
     const tab = page.getByRole('tab', { name: label })
     await tab.click()
@@ -47,7 +48,8 @@ test('public examples show sourced essentials, remember checks per product and n
     await check.check()
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
   }
-  await page.getByRole('tab', { name: 'IKEA STRÅLA' }).press('ArrowRight')
+  await expect(page.getByRole('region', { name: 'PRODUKT battery setup' })).toBeVisible()
+  await page.getByRole('tab', { name: 'IKEA PRODUKT' }).press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'IKEA LILLABO' })).toBeFocused()
   await expect(panel.getByRole('checkbox', { name: /2 × AAA/ })).toBeChecked()
   expect(botPosts).toEqual([])
