@@ -20,6 +20,7 @@ export type ReceiptSnapshot = {
   checkedAt: number
   items: string[]
   railwayItems?: string[]
+  researchItems?: string[]
   coffeeItems?: string[]
   ignoredDaily?: number
 }

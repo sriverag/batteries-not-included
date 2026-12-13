@@ -31,6 +31,7 @@ test('verified railway purchases stay local and everyday mail never changes Holl
   messages.push(bridge)
   const result = await mailbox.refresh(true)
   assert.deepEqual(result, { snapshotId: first.snapshotId, checkedAt: result.checkedAt, items: ['Bicycle', 'Bike light'],
+    researchItems: ['Bicycle', 'Bike light'],
     railwayItems: ['Wooden train track', 'Railway bridge'], ignoredDaily: 6 })
   assert.deepEqual(mailbox.history(first.snapshotId), ['Bicycle', 'Bike light'])
 })

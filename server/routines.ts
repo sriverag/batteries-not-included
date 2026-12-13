@@ -11,7 +11,8 @@ import { verifiedIkeaPair } from '../shared/ikea.ts'
 import { assemblyEvidence, parseGuide, type AssemblyGuide } from '../shared/assembly.ts'
 import { shops, supplyOffers } from '../shared/team.ts'
 import { purchaseOffers } from '../shared/purchaser.ts'
-import { affinity, coffeeMatch } from '../shared/affinity.ts'
+import { affinity } from '../shared/affinity.ts'
+import { safeResearchItem } from '../shared/research.ts'
 import { createMailbox } from './agentMail.ts'
 import { createHollySchedule } from './hollySchedule.ts'
 import { createStripeCheckout } from './stripe.ts'
@@ -98,13 +99,16 @@ function packet(requestId: string, data: Record<string, unknown>, quotes: Map<st
     if (!catalog) return
     return { requestId, kind: 'scout', mock: true, ...catalog, currency: 'USD' }
   }
-  if (data.kind === 'coffee') {
-    if (Object.keys(data).length !== 3 || typeof data.snapshotId !== 'string' || !uuid.test(data.snapshotId)) return
-    const history = mailbox.coffeeHistory(data.snapshotId)
-    const match = history && coffeeMatch(history)
-    if (!history || !match) return 'expired'
-    return { requestId, kind: 'holly', mock: true, scenario: 'coffee', history, planned: [],
-      candidates: [products.produkt.name], allowedChoices: ['FROTHER', 'NONE'], frequentlyBoughtTogether: [match] }
+  if (data.kind === 'research') {
+    const { snapshotId, purchase, budgetUsd } = data
+    if (Object.keys(data).length !== 5 || typeof snapshotId !== 'string' || !uuid.test(snapshotId) ||
+      !safeResearchItem(purchase) || typeof budgetUsd !== 'number' || !Number.isInteger(budgetUsd) ||
+      budgetUsd < 1 || budgetUsd > 9999) return
+    const items = mailbox.researchItems(snapshotId)
+    if (!items) return 'expired'
+    if (!items.includes(purchase)) return
+    // One confirmed purchase only. The Bot discovers its own candidates.
+    return { requestId, kind: 'holly', mock: true, scenario: 'research', purchase, budgetUsd }
   }
   if (data.kind === 'holly') {
     if (Object.keys(data).length !== 3) return
@@ -368,8 +372,8 @@ export function createRoutines(readListing = getProduct, replies = createReplies
         : assignment.kind === 'starry' ? 'STARRY' : 'BATTERIES')
       if (!hook) return { code: 503, status: 'unavailable' }
       if (recent >= 12 || receipts.size >= 180) return { code: 429, status: 'limited' }
-      const ticket = assignment.kind === 'holly' && 'scenario' in assignment && assignment.scenario === 'coffee'
-        ? 'coffee' : assignment.kind
+      const ticket = assignment.kind === 'holly' && 'scenario' in assignment && assignment.scenario === 'research'
+        ? 'research' : assignment.kind
       const replyUrl = replies.open(requestId, ticket, assignment.kind === 'manual' && webhook('STARRY')
         ? result => startGuide(requestId, result) : onComplete)
       if (!replyUrl) return { code: 503, status: 'unavailable' }

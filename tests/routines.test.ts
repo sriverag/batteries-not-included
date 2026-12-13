@@ -504,7 +504,7 @@ test('AgentMail sends only verified, fresh demo purchase names to Holly, never m
   const response = await localFetch(url)
   assert.equal(response.headers.get('cache-control'), 'no-store')
   const { snapshotId, checkedAt, ...preview } = await response.json()
-  assert.deepEqual(preview, { items: ['Bicycle', 'Bike light'] })
+  assert.deepEqual(preview, { items: ['Bicycle', 'Bike light'], researchItems: ['Bicycle', 'Bike light'] })
   assert.equal(calls[0].url, 'https://api.agentmail.to/v0/inboxes/demo%40agentmail.to/messages?labels=bni-demo&limit=50')
   assert.equal(calls[0].init.redirect, 'error')
   assert.equal(new Headers(calls[0].init.headers).get('authorization'), 'Bearer mail-test-key')
@@ -533,7 +533,7 @@ test('AgentMail sends only verified, fresh demo purchase names to Holly, never m
   assert.equal(calls.length, 4)
 })
 
-test('Holly receives only the fresh coffee match and skips a frother already in the inbox', async t => {
+test('Holly researches only a selected purchase with no fixed candidates or unrelated mail', async t => {
   const messages = [
     receipt('Evergreen Cycles · BNI-101', 'BNI-101 | Bicycle | $149.00'),
     receipt('Evergreen Coffee · BNI-106', 'BNI-106 | Coffee maker | $49.00\nPrivate details for Maya'),
@@ -542,22 +542,22 @@ test('Holly receives only the fresh coffee match and skips a frother already in 
   const receiver = await listen(replies.app, t)
   const url = origin + '/api/routines/team/receipts'
   const { snapshotId, checkedAt } = await (await localFetch(url)).json()
-  const job = { requestId: randomUUID(), kind: 'coffee', snapshotId }
+  const job = { requestId: randomUUID(), kind: 'research', snapshotId, purchase: 'Coffee maker', budgetUsd: 15 }
   assert.equal((await send({ ...job, history: ['Coffee maker'] })).code, 400)
   assert.equal((await send({ ...job, snapshotId: randomUUID() })).code, 410)
+  assert.equal((await send({ ...job, purchase: 'Unverified speaker' })).code, 400)
+  assert.equal((await send({ ...job, budgetUsd: -1 })).code, 400)
   assert.equal((await send(job)).code, 200)
   assert.equal(calls[1].url, 'https://hooks.grok.com/test-holly')
   const { replyUrl, ...packet } = JSON.parse(String(calls[1].init.body))
   assert.deepEqual(packet, {
-    requestId: job.requestId, kind: 'holly', mock: true, scenario: 'coffee', history: ['Coffee maker'],
-    planned: [], candidates: ['PRODUKT milk frother'], allowedChoices: ['FROTHER', 'NONE'],
-    frequentlyBoughtTogether: [{ item: 'Milk frother', count: 3, total: 4 }],
+    requestId: job.requestId, kind: 'holly', mock: true, scenario: 'research', purchase: 'Coffee maker', budgetUsd: 15,
   })
-  assert.doesNotMatch(JSON.stringify(calls[1].init), /agentmail|mail-test-key|BNI-|49\.00|Maya|untrusted|Bicycle/i)
+  assert.doesNotMatch(JSON.stringify(calls[1].init), /agentmail|mail-test-key|BNI-|49\.00|Maya|untrusted|Bicycle|candidate|frother|produkt|helmet/i)
   const respond = (body: string) => localFetch(receiver + new URL(replyUrl).pathname, { method: 'POST', body })
   const ref = job.requestId.slice(0, 8)
   assert.equal((await respond(ref + ' | HELMET | Check fit.')).status, 400)
-  const result = ref + ' | FROTHER | Makes foam for homemade lattes.'
+  const result = ref + ' | GIFT | Stainless steel carafe | Keep brewed coffee warm. | https://example.com/carafe'
   assert.equal((await respond(result)).status, 204)
   assert.deepEqual(await (await poll(job.requestId)).json(), { requestId: job.requestId, status: 'complete', result })
 
@@ -566,8 +566,11 @@ test('Holly receives only the fresh coffee match and skips a frother already in 
   messages.push(receipt('IKEA · BNI-107', 'BNI-107 | Milk frother | $3.99'))
   const latest = await (await localFetch(url)).json()
   assert.deepEqual(latest.coffeeItems, ['Coffee maker', 'Milk frother'])
-  assert.equal((await send({ ...job, requestId: randomUUID(), snapshotId: latest.snapshotId })).code, 410)
+  assert.notEqual(latest.snapshotId, snapshotId)
+  assert.equal((await send({ ...job, requestId: randomUUID() })).code, 410)
   assert.equal(calls.length, 3)
+  assert.equal((await send({ ...job, requestId: randomUUID(), snapshotId: latest.snapshotId, purchase: 'Milk frother' })).code, 200)
+  assert.equal(JSON.parse(String(calls.at(-1)!.init.body)).purchase, 'Milk frother')
 })
 
 test('Holly, Scout and Gizmo answer in the background with independent matching tickets', async t => {

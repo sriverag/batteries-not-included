@@ -146,7 +146,7 @@ For an existing Scout installation that displays only offer IDs in private chat,
 
 ## Give Holly a demo inbox
 
-Holly can use fictional receipts from a dedicated [AgentMail](https://docs.agentmail.to/messages) inbox. The private host reads the inbox and gives Holly purchase names and counts from fictional shopping baskets. The public app uses sample purchases.
+Holly can use fictional receipts from a dedicated [AgentMail](https://docs.agentmail.to/messages) inbox. For [web research](#research-a-gift-from-a-receipt), the private host sends one product name and a budget. The bicycle demonstration uses a separate set of sample baskets. The public app has no mailbox access.
 
 1. Add `AGENTMAIL_API_KEY` and `AGENTMAIL_INBOX` to the same 1Password Environment. Use a dedicated `@agentmail.to` address with message read and send access. Alternatively, put just the inbox address in the ignored file `.agentmail-inbox` in the project root.
 2. Set `BNI_ENV_ID` to the 1Password environment ID and run the following from the project directory. The seed command sends a $149 bicycle receipt and a $12 bike light receipt to that same inbox. It checks for existing demo orders before sending.
@@ -167,23 +167,31 @@ After the two bicycle receipts, you can send eight more fictional messages to th
 op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --daily
 ```
 
-In **Gift team → Live Grok Bots**, refresh the receipts. You should see four purchases and six skipped messages. The wooden track and railway bridge unlock a local red train suggestion and a link to the film. A phone bill, electricity bill, subscription summary, library reminder, grocery receipt and pickup notice stay out of Holly’s request. The live Holly routine still evaluates bicycle accessories. Repeating the seed command skips examples already sent.
+In **Gift team → Live Grok Bots**, refresh the receipts. You should see four purchases and six skipped messages. The wooden track and railway bridge unlock a local red train suggestion and a link to the film. A phone bill, electricity bill, subscription summary, library reminder, grocery receipt and pickup notice stay out of Holly’s request. The bicycle example and its schedule remain separate from web research. Repeating the seed command skips examples already sent.
 
-### Turn Maya’s coffee maker receipt into a gift
+### Research a gift from a receipt
 
-The [public coffee demo](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#coffee) uses a sample receipt. Choose **Check the frother & batteries → Check budget → Review Scout’s sample cart → Confirm simulated checkout**. This version uses public IKEA prices and spends no Bot credits.
+Open [Holly’s private gift research](http://127.0.0.1:5182/batteries/#ideas) or choose **Gift team → Research gifts from receipts**. Start the private host with AgentMail configured as above. For an existing Holly, send [the web research update](docs/bots/update-holly.txt) once in her private chat. Confirm that she can browse public sites. The webhook stays the same.
 
-To run it privately, set up the Bots and AgentMail above. For an existing Holly, send [this in-place update](docs/bots/update-holly.txt) once in her private chat. It separates the coffee and bicycle decisions while keeping the same webhook. The bicycle receipts and scheduler are optional.
+Use any eligible purchase already in the demo inbox. To send a new fictional receipt to that same inbox, choose a product name. No code or Bot edits are needed when the item changes.
 
 ```sh
-op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --coffee
+op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --item "Espresso grinder"
 npm run bot -- "$BNI_ENV_ID"
 ```
 
-1. The seed command sends one fictional $49 coffee maker receipt, BNI-106, and checks delivery. Repeating it skips the existing receipt. If the host is already running, run just the seed command in another terminal.
-2. Open [Maya’s receipt](http://127.0.0.1:5182/batteries/#coffee) and choose **Ask Holly**. Three of four fictional coffee maker baskets include a frother. The host skips this request if it already sees a frother receipt. If Holly returns `NONE`, the app keeps that decision visible and lets you review the sample pairing yourself.
-3. Choose **Check the frother & batteries** and **Verify with Gizmo**. [IKEA’s PRODUKT listing](https://www.ikea.com/us/en/p/produkt-milk-frother-black-30301167/) calls for two AA cells sold separately. The [LADDA four-pack](https://www.ikea.com/us/en/p/ladda-rechargeable-battery-hr06-aa-1-2v-00509814/) leaves two spares. Check the ownership box if you already have batteries.
-4. Choose **Send to Scout** and review the total before **Confirm checkout**. The host verifies the exact model, IKEA source, battery count, stock, budget and quote freshness. Each live Bot request uses credits. Checkout stays simulated.
+1. **Choose one purchase** and set a whole-dollar budget. The private host shows up to 12 product names from verified, self-addressed `bni-demo` receipts. It recognizes the demo receipt format and separate `Product: …` or `Item: …` lines in receipt or order confirmation previews. It skips bills and unrelated mail. Use fictional product names only. Avoid personal details in the item field.
+2. **Ask Holly** uses one Bot request. The host sends the chosen product name and budget, without the email body, buyer, order number, other purchases or preset gifts. Holly searches public product pages. Her choice can vary. A separate pairing link means she found a page explicitly pairing the products. Otherwise the suggestion is based on how the products work together. Neither provides a measured co-purchase rate.
+3. **Review the source** and check ownership. The app flags obvious duplicate names from the same receipt list. If Holly returns `NONE`, the app shows her reason. A product outside the local catalog opens **Check with Gizmo** with its source prefilled. Review it before submitting another paid request.
+4. **Check prices & extras** opens the matching product when the URL is in the catalog. The IKEA frother and train support Gizmo verification and a Scout cart. Each live Bot request uses credits. Checkout stays simulated. The timer for the separate bicycle demo never sends purchases for web research.
+
+### Try the coffee maker example
+
+The [public coffee demo](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#coffee) uses a sample receipt and fictional baskets. Choose **Check the frother & batteries → Check budget → Review Scout’s sample cart → Confirm simulated checkout**. This version uses public IKEA prices and spends no Bot credits.
+
+For a live search, `op run --environment "$BNI_ENV_ID" -- npm run mail:seed -- --coffee` adds a fictional $49 coffee maker receipt once. Select **Coffee maker** in the private research screen. To try a specific product regardless of what Holly discovers, open [the private frother page](http://127.0.0.1:5182/batteries/?gift=produkt#products). Choose **Verify with Gizmo → Send to Scout → Confirm checkout**.
+
+[IKEA’s PRODUKT listing](https://www.ikea.com/us/en/p/produkt-milk-frother-black-30301167/) calls for two AA cells sold separately. The [LADDA four-pack](https://www.ikea.com/us/en/p/ladda-rechargeable-battery-hr06-aa-1-2v-00509814/) leaves two spares. Check the ownership box if you already have batteries.
 
 The **Before the first latte** checklist gives general installation tips. [IKEA’s leaflet](https://www.ikea.com/us/en/manuals/produkt-milk-frother-black__AA-2347759-1-100.pdf) covers safety and disposal. It has no illustrated installation sequence for Bob to reproduce.
 

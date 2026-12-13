@@ -1,0 +1,14 @@
+.research .display { font-size: clamp(34px, 11cqw, 74px); overflow-wrap: anywhere }
+.research .store-slip { overflow-wrap: anywhere }
+.research fieldset { min-width: 0; margin: 0; padding: 0; border: 0 }
+.research legend { padding: 0; margin: .75em 0 }
+.research .owned { cursor: pointer; width: 100%; margin: 0; padding-block: .75em; border-top: 1px dashed; font-size: 1em }
+.research .store-slip .owned input[type=radio]:checked + span { text-decoration: none; color: var(--red) }
+.research .owned input { flex-shrink: 0; accent-color: var(--red) }
+.research .actions .primary { width: auto; margin-top: 0; min-height: clamp(54px, 13cqw, 76px) }
+@media (max-width: 760px) {
+  .research .actions .primary { min-height: 50px }
+}
+.research-links { display: flex; gap: .75em; flex-wrap: wrap; margin-block: .75em }
+.research-links a { color: inherit; font-weight: 750; overflow-wrap: anywhere; text-underline-offset: .18em }
+.research-links svg { margin-left: .25em; vertical-align: middle }

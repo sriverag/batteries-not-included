@@ -358,6 +358,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
             {live && hasMail && <button className="bare team-source" type="button" onClick={() => setUseSample(!useSample)}>
               {tracking ? 'Use sample purchases' : 'Use AgentMail receipts'}
             </button>}
+            {tracking && <a className="bare team-story" href="#ideas"><Mail size={19}/>Research gifts from receipts</a>}
             {tracking && visible && <HollySchedule currentItems={snapshot?.items} onReview={reviewScheduled}/>}
           </>}
           {step === 'basket' && <>
@@ -400,8 +401,8 @@ export function Team({ visible = true }: { visible?: boolean }) {
               Confirm checkout & use saved manual
             </button>}
           </>}
-          {fresh && (!tracking || coffee.includes(coffeeOrder)) && <a className="bare team-story" href="#coffee">
-            <Mail size={19}/> Maya’s coffee maker receipt</a>}
+          {fresh && !tracking && <a className="bare team-story" href={hasMail ? '#ideas' : '#coffee'}>
+            <Mail size={19}/> {hasMail ? 'Research gifts from receipts' : 'Maya’s coffee maker receipt'}</a>}
           {fresh && <a className="bare team-story" href="#story"><CirclePlay size={19} /> How does it work?</a>}
         </>}
       </section>

@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import * as Sentry from '@sentry/react'
 import { coffeeOrder, demoOrders as orders, frotherOrder, railwayOrders, type ReceiptSnapshot } from '../shared/affinity.ts'
+import { safeResearchItem } from '../shared/research.ts'
 
-// Only these fictional orders can enter the recommendation flow. No mail text,
-// addresses or message IDs cross the boundary into the browser or a Bot.
+// Keep the original sample scenarios separate from receipt-based research.
+// Only item names cross the mailbox boundary, never the surrounding email.
 const label = 'bni-demo'
 const subject = (order: typeof orders[number]) => '[Demo receipt] ' + order.shop + ' · ' + order.id
 const line = (order: typeof orders[number]) => order.id + ' | ' + order.item + ' | ' + order.price
@@ -44,22 +45,52 @@ async function messages(config: MailConfig, send?: Example) {
 
 type Message = { inbox_id?: string; labels?: string[]; subject?: string; preview?: string; from?: string; to?: string[] }
 
+const excluded = /\b(bills?|invoice|statement|subscription|renewal|refund|cancel(?:ed|led|lation)|return)\b/i
+
+function receiptItems(messages: Message[]) {
+  const names = new Map<string, string>()
+  const add = (value: string) => {
+    const name = value.trim().replace(/ +/g, ' ')
+    const key = name.toLowerCase()
+    if (safeResearchItem(name) && !excluded.test(name.normalize('NFKC')) && !names.has(key)) names.set(key, name)
+  }
+  for (const { subject, preview, labels } of messages) {
+    if (labels?.includes('bni-daily') || typeof subject !== 'string' || typeof preview !== 'string' ||
+      !/\b(receipt|order confirmation)\b/i.test(subject) || excluded.test(subject.normalize('NFKC'))) continue
+    // Match a demo receipt's order number in both fields without relying on the catalog.
+    const order = subject.match(/^\[Demo receipt\] .+ · ([A-Z0-9-]{2,40})$/)
+    if (order) {
+      const row = preview.match(/^([A-Z0-9-]+) \| ([^|\r\n]{2,90}) \| \$\d+\.\d{2}(?=\s|$)/)
+      if (row?.[1] === order[1]) add(row[2])
+      continue
+    }
+    // Ordinary, explicitly labelled receipts must include distinct product lines.
+    // Ignore the rest of the preview, including billing and shipping details.
+    for (const line of preview.split(/\r?\n/, 20)) {
+      const value = line.match(/^(?:Item|Product):[ \t]*(.{2,90})$/i)?.[1]
+      if (value) add(value)
+    }
+  }
+  return [...names.values()]
+}
+
 async function read(config: MailConfig, includeSent = false) {
   const result = await messages(config)
   if (!Array.isArray(result.messages) || result.next_page_token) throw new Error('Incomplete demo receipt list')
   const matching = (result.messages as Message[]).filter(m => m?.inbox_id === config.inbox &&
     Array.isArray(m.labels) && m.labels.includes(label) && m.labels.includes('sent') &&
     (includeSent || m.labels.includes('received')) && !m.labels.some(l => ['trash','spam','blocked'].includes(l)) &&
-    (m.from === config.inbox || m.from?.endsWith('<' + config.inbox + '>')) &&
+    (m.from === config.inbox || (typeof m.from === 'string' && m.from.endsWith('<' + config.inbox + '>'))) &&
     Array.isArray(m.to) && m.to.length === 1 && m.to[0] === config.inbox)
   // The daily batch includes both purchases and non-shopping examples.
   const matches = (m: Message, order: typeof orders[number]) =>
-    m.subject === subject(order) && m.preview?.startsWith(line(order)) &&
+    m.subject === subject(order) && typeof m.preview === 'string' && m.preview.startsWith(line(order)) &&
     /^(?:\s|$)/.test(m.preview.slice(line(order).length))
   const purchased = (order: typeof orders[number]) => matching.some(m => !m.labels?.includes('bni-daily') && matches(m, order))
   const daily = matching.filter(m => m.labels?.includes('bni-daily'))
   return {
     rows: orders.filter(purchased),
+    researchItems: receiptItems(matching),
     coffeeItems: [coffeeOrder, frotherOrder].filter(purchased).map(order => order.item),
     railwayItems: railwayOrders.filter(order => matching.some(m => matches(m, order))).map(order => order.item),
     ignoredDaily: daily.filter(m => !railwayOrders.some(order => matches(m, order))).length,
@@ -69,6 +100,20 @@ async function read(config: MailConfig, includeSent = false) {
 }
 
 // CLI only. Never send on startup, inbox refresh, or from a web request.
+export async function seedItem(config: MailConfig, item: string) {
+  if (!safeResearchItem(item) || excluded.test(item.normalize('NFKC')) || item.startsWith('--')) {
+    throw new Error('Invalid product name')
+  }
+  const title = '[Demo receipt] ' + item
+  const { subjects, total, researchItems } = await read(config, true)
+  if (subjects.has(title) || researchItems.some(name => name.toLowerCase() === item.toLowerCase())) return 0
+  if (total >= 50) throw new Error('Insufficient space in demo receipt list')
+  // Keep the preview unambiguous even if a mail client collapses newlines.
+  const response = await messages(config, { subject: title, labels: [label], text: 'Product: ' + item })
+  if (!response.message_id) throw new Error('Missing delivery confirmation')
+  return 1
+}
+
 export async function seedCoffee(config: MailConfig) {
   const { subjects, total } = await read(config, true)
   // An outgoing receipt may still be waiting for its preview or delivery.
@@ -130,13 +175,16 @@ export function createMailbox(config = mailConfig()) {
     if (!config) throw new Error('AgentMail unavailable')
     if (!force && current && Date.now() - current.checkedAt < 5_000) return current
     if (!pending) {
-      pending = read(config).then(({ rows, coffeeItems, railwayItems, ignoredDaily }) => {
+      pending = read(config).then(({ rows, coffeeItems, researchItems: purchases, railwayItems, ignoredDaily }) => {
         const items = rows.map(row => row.item)
-        // A train receipt or everyday message must never change Holly's job history.
+        const researchItems = purchases.slice(0, 12)
+        // Everyday messages do not invalidate a purchase snapshot.
         const snapshotId = current && current.items.join() === items.join() &&
-          (current.coffeeItems ?? []).join() === coffeeItems.join() ? current.snapshotId : randomUUID()
+          (current.coffeeItems ?? []).join() === coffeeItems.join() &&
+          JSON.stringify(current.researchItems ?? []) === JSON.stringify(researchItems) ? current.snapshotId : randomUUID()
         current = { snapshotId, checkedAt: Date.now(), items,
           ...(coffeeItems.length ? { coffeeItems } : {}),
+          ...(researchItems.length ? { researchItems } : {}),
           ...(railwayItems.length ? { railwayItems } : {}),
           ...(ignoredDaily ? { ignoredDaily } : {}),
         }
@@ -152,9 +200,8 @@ export function createMailbox(config = mailConfig()) {
   function history(snapshotId: string) {
     return snapshot(snapshotId)?.items
   }
-  function coffeeHistory(snapshotId: string) {
-    const items = snapshot(snapshotId)?.coffeeItems
-    if (items?.includes(coffeeOrder.item) && !items.includes(frotherOrder.item)) return items
+  function researchItems(snapshotId: string) {
+    return snapshot(snapshotId)?.researchItems
   }
-  return { configured: Boolean(config), refresh, history, coffeeHistory }
+  return { configured: Boolean(config), refresh, history, researchItems }
 }
