@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import * as Sentry from '@sentry/react'
 import { assemblyEvidence, manualStepHref, type AssemblyGuide } from '../../shared/assembly'
 import { saveGuide } from '../../shared/manualLibrary'
-import { StarryGuide } from './StarryGuide'
+import { BobGuide } from './BobGuide'
 import { waitForGuide } from './waitForResult'
 
-export const starryCredit = 'If the manual includes assembly steps, Starry will use one additional Bot request to illustrate them.'
+export const bobCredit = 'If the manual includes assembly steps, Bob will use one additional Bot request to illustrate them.'
 
 // A local replay of the fictional train's instruction sheet. The IKEA
 // locomotive has a separate manual and never uses these illustrations.
@@ -23,7 +23,7 @@ const railway: AssemblyGuide = {
 }
 
 export function TrainGuide() {
-  return <StarryGuide guide={railway} demo />
+  return <BobGuide guide={railway} demo />
 }
 
 type Props = {
@@ -35,7 +35,7 @@ type Props = {
   guide?: AssemblyGuide
 }
 
-// Only the server can start Starry. The UI reads the original manual's
+// Only the server can start Bob. The UI reads the original manual's
 // progress, and never spends credits on a retry or a saved answer.
 export function Assembly({ product, answer, reference, enabled, saved, guide }: Props) {
   const evidence = useMemo(() => assemblyEvidence(answer, reference), [answer, reference])
@@ -50,7 +50,7 @@ export function Assembly({ product, answer, reference, enabled, saved, guide }: 
       setResult(completed)
     }).catch(() => {
       if (signal.aborted) return
-      Sentry.captureException(new Error('Starry guide unavailable'))
+      Sentry.captureException(new Error('Bob guide unavailable'))
       setResult('failed')
     })
     return () => controller.abort()
@@ -58,16 +58,16 @@ export function Assembly({ product, answer, reference, enabled, saved, guide }: 
 
   if (!evidence) return null
   const current = saved ? guide : result
-  if (current && current !== 'failed') return <StarryGuide guide={current} notes={evidence.steps.map(step => step.detail)} />
+  if (current && current !== 'failed') return <BobGuide guide={current} notes={evidence.steps.map(step => step.detail)} />
   const pending = enabled && !saved && !current
   const first = evidence.steps[0]
   return <section className="assembly-notice" aria-label="Assembly instructions">
     <div role="status">
       {pending && <span className="spinner" aria-hidden="true"/>}
-      {pending ? 'Gizmo found assembly steps. Starry is drawing your guide…'
+      {pending ? 'Gizmo found assembly steps. Bob is drawing your guide…'
         : saved ? 'This saved manual has assembly instructions but no saved guide.'
-        : !enabled ? 'Gizmo found assembly steps. Connect Starry in 1Password for an illustrated guide.'
-        : 'Starry’s guide couldn’t be verified. Follow the original instructions to assemble this gift.'}
+        : !enabled ? 'Gizmo found assembly steps. Connect Bob in 1Password for an illustrated guide.'
+        : 'Bob’s guide couldn’t be verified. Follow the original instructions to assemble this gift.'}
     </div>
     <a href={manualStepHref(first.source, first.location)} target="_blank" rel="noopener noreferrer">
       Open the manual · {first.location}

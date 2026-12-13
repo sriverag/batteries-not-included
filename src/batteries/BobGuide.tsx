@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, RotateCcw, Star } from 'lucide-react'
 import { manualStepHref, type AssemblyGuide, type AssemblyStep } from '../../shared/assembly'
 import { Art } from './Art'
-import './starry.css'
+import './bob.css'
 
 const ink = 'var(--ink)'
 const red = 'var(--red)'
@@ -131,12 +131,12 @@ function Parts({ step, demo }: { step: AssemblyStep; demo: boolean }) {
 }
 
 function Diagram({ step, demo }: { step: AssemblyStep; demo: boolean }) {
-  return <div className="starry-drawing">
+  return <div className="bob-drawing">
     <svg viewBox="0 0 380 204" role="img" aria-label={`Assembly diagram · A is ${step.part}, B is ${step.target}`}
       fill="none" stroke={ink} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
       <Parts step={step} demo={demo}/>
     </svg>
-    <div className="starry-legend">
+    <div className="bob-legend">
       <span><b>A</b>{step.part}</span>
       <span><b>B</b>{step.target}</span>
     </div>
@@ -151,7 +151,7 @@ function StepSource({ step, label }: { step: AssemblyStep; label: string }) {
   </a>
 }
 
-export function StarryGuide({ guide, demo = false, notes }: { guide: AssemblyGuide; demo?: boolean; notes?: string[] }) {
+export function BobGuide({ guide, demo = false, notes }: { guide: AssemblyGuide; demo?: boolean; notes?: string[] }) {
   const title = useId()
   const [index, setIndex] = useState(0)
   const count = guide.steps.length
@@ -162,27 +162,27 @@ export function StarryGuide({ guide, demo = false, notes }: { guide: AssemblyGui
   if (!step) return null
 
   function move(name: string, next: number) {
-    Sentry.startSpan({ name: 'Starry · ' + name, op: 'ui.click' }, () => setIndex(next))
+    Sentry.startSpan({ name: 'Bob · ' + name, op: 'ui.click' }, () => setIndex(next))
   }
 
-  return <section className="starry-guide" aria-labelledby={title}>
-    <div className="starry-heading">
-      <h2 id={title}><Star aria-hidden="true" fill={gold}/>Starry’s assembly guide</h2>
+  return <section className="bob-guide" aria-labelledby={title}>
+    <div className="bob-heading">
+      <h2 id={title}><Star aria-hidden="true" fill={gold}/>Bob’s assembly guide</h2>
       <span>{demo && 'Demo · '}{guide.product}</span>
     </div>
-    <div className="starry-panel">
+    <div className="bob-panel">
       <Diagram step={step} demo={demo}/>
-      <div className="starry-step">
+      <div className="bob-step">
         <div aria-live="polite" aria-atomic="true">
-          <div className="starry-count">{complete ? `${count} of ${count} done` : `Step ${index + 1} of ${count}`}</div>
-          <div aria-hidden="true" className="starry-progress">
+          <div className="bob-count">{complete ? `${count} of ${count} done` : `Step ${index + 1} of ${count}`}</div>
+          <div aria-hidden="true" className="bob-progress">
             {guide.steps.map((_, i) => <span key={i} className={i < index ? 'done' : i === index ? 'current' : ''}/>)}
           </div>
           <p>{complete ? 'Assembly complete.' : step.instruction}</p>
-          {!complete && <div className="starry-source"><StepSource step={step} label={manualLabel}/></div>}
+          {!complete && <div className="bob-source"><StepSource step={step} label={manualLabel}/></div>}
         </div>
-        <div className="starry-notes">
-          {complete && <details className="starry-source">
+        <div className="bob-notes">
+          {complete && <details className="bob-source">
             <summary>{manualLabel} sources by step</summary>
             {guide.steps.map((item, i) => <StepSource key={i} step={item} label={'Step ' + (i + 1)}/>)}
           </details>}
@@ -192,7 +192,7 @@ export function StarryGuide({ guide, demo = false, notes }: { guide: AssemblyGui
             {notes[index]}
           </details>}
         </div>
-        <div className="starry-buttons">
+        <div className="bob-buttons">
           <button type="button" disabled={!index} onClick={() => move('Previous step', index - 1)}>
             <ArrowLeft size={19} aria-hidden="true"/>Previous
           </button>

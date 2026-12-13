@@ -110,7 +110,7 @@ async function assemblyDemo(t: TestContext, respond?: () => Promise<Response>) {
   return { ...app, packet, reply, guide }
 }
 
-test('one sourced Gizmo callback automatically hands off to Starry and returns a private guide', async t => {
+test('one sourced Gizmo callback automatically hands off to Bob and returns a private guide', async t => {
   const { send, origin, poll, guide, calls, packet, reply } = await assemblyDemo(t)
   const query = manual()
   const { requestId } = query
@@ -158,7 +158,7 @@ test('one sourced Gizmo callback automatically hands off to Starry and returns a
   assert.equal((await guide(requestId)).status, 404)
 })
 
-test('Starry stays idle for missing credentials, battery lists, absent sources and non-manual checks', async t => {
+test('Bob stays idle for missing credentials, battery lists, absent sources and non-manual checks', async t => {
   const { send, calls, reply, guide, poll } = await assemblyDemo(t)
   const unsourced = trainEvidence.replace(/\nSOURCE[^\n]+/, '')
   const ordinary = trainEvidence.replace(/\nASSEMBLY.+/, '').replace('None', '4 AA batteries')
@@ -208,7 +208,7 @@ test('automatic handoffs observe the same paid webhook limit as manual jobs', as
   assert.equal(calls.length, 12)
 })
 
-test('an ambiguous Starry dispatch accepts a late callback without another billable attempt', async t => {
+test('an ambiguous Bob dispatch accepts a late callback without another billable attempt', async t => {
   let attempt = 0
   const { send, calls, reply, guide } = await assemblyDemo(t, async () => {
     if (++attempt === 2) throw new Error('Timed out')

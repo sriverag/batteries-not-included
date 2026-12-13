@@ -1,0 +1,99 @@
+.bob-guide {
+  width: 100%;
+  min-width: 0;
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  border-top: 3px solid;
+  overflow-wrap: anywhere;
+}
+.bob-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25em 1em;
+  flex-wrap: wrap;
+  padding-block: 1em;
+}
+.bob-heading h2 {
+  display: flex;
+  align-items: start;
+  gap: .35em;
+  margin: 0;
+  font-weight: 950;
+  font-size: clamp(21px, 3.25cqw, 38px);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.bob-heading h2 svg { width: 1em; height: 1em; stroke-width: 1.6 }
+.bob-heading span, .bob-count {
+  color: var(--red);
+  font: 500 clamp(13px, 1.65cqw, 16px)/1.35 var(--mono);
+}
+.bob-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4cqw;
+}
+.bob-drawing {
+  border: 2px solid;
+  background: radial-gradient(#103f3324 1px, transparent 1.25px) 0 0 / 14px 14px, var(--cream);
+}
+.bob-drawing > svg { width: 100%; max-width: 530px; display: block; margin: 0 auto }
+.bob-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7em;
+  padding: .8em;
+  font-size: clamp(14px, 1.7cqw, 19px);
+  font-weight: 750;
+  background: var(--cream);
+  border-top: 1px dashed;
+}
+.bob-legend span, .bob-source a { display: flex; align-items: start; gap: .5em }
+.bob-legend b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  font-weight: 900;
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: 50%;
+}
+.bob-legend span:first-child b { background: var(--red) }
+.bob-count { text-transform: uppercase; letter-spacing: .06em }
+.bob-progress { display: flex; gap: 4px; margin: 8px 0 1em }
+.bob-progress span { flex: 1; height: 5px; background: #103f3338 }
+.bob-progress .done { background: var(--ink) }
+.bob-progress .current { background: var(--red) }
+.bob-step p {
+  font-size: clamp(20px, 2.65cqw, 33px);
+  font-weight: 750;
+  line-height: 1.23;
+  letter-spacing: -.035em;
+  text-wrap: pretty;
+}
+.bob-source, .bob-notes { font-size: clamp(15px, 1.5cqw, 17px) }
+.bob-source { margin-top: .8em }
+.bob-notes { margin-bottom: 1.4em }
+.bob-source a { color: inherit; width: fit-content; text-underline-offset: .2em; font-weight: 750 }
+details.bob-source a { padding-block: .4em }
+.bob-notes small { display: block; margin-top: .5em; font-size: .92em }
+.bob-notes summary { cursor: pointer; font-weight: 750; padding-block: .5em }
+.bob-buttons { display: flex; justify-content: space-between; gap: .6em; font-size: clamp(15px, 1.8cqw, 20px) }
+.bob-buttons button { align-items: start; gap: .4em; min-height: 46px; padding: .85em 0; font-weight: 850 }
+.bob-buttons button:first-child:not(:disabled) { text-decoration: underline; text-underline-offset: .2em }
+.bob-buttons button:last-child { padding-inline: 1.15em; color: var(--cream); background: var(--red) }
+.bob-buttons button:last-child:hover { background: var(--ink) }
+.bob-heading h2 svg, .bob-source svg, .bob-buttons svg {
+  flex: none;
+  transform-box: border-box;
+  translate: 0 calc(.5lh - 50%);
+}
+@container (max-width: 660px) {
+  .bob-panel { grid-template-columns: minmax(0, 1fr); gap: 20px }
+  .bob-progress { margin-bottom: .6em }
+  .bob-buttons button:last-child { padding-inline: .9em }
+}

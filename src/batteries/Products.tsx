@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Camera, RefreshCw, Smartphone, Star, TrainFro
 import * as Sentry from '@sentry/react'
 import { productIds, products, quoteLifetimeMs, type Listing, type ProductId, type StoreQuote } from '../../shared/products'
 import { IkeaCheckout } from './IkeaCheckout'
-import { Assembly, starryCredit } from './Assembly'
+import { Assembly, bobCredit } from './Assembly'
 import { Budget } from './Budget'
 import { RoutineReceipt, type useRoutine } from './Routine'
 import { trace } from '../monitoring'
@@ -120,7 +120,7 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
         {hasScout && <div className="live-ikea">
           <button type="button" className="bare" disabled={!valid || state !== 'ready'}
             onClick={() => routine.findManual(item.url)}>Verify with Gizmo <ArrowRight size={18}/></button>
-          <small>Check IKEA’s instructions, then ask Scout to add any missing items to your cart. {routine.starry && starryCredit}</small>
+          <small>Check IKEA’s instructions, then ask Scout to add any missing items to your cart. {routine.bob && bobCredit}</small>
         </div>}
       </>}
     </section>
@@ -144,7 +144,7 @@ function Offer({ id, routine }: { id: ProductId; routine: Routine }) {
       <details><summary>Box contents &amp; fit</summary>{item.box} {item.fit}</details>
     </section>
     {live && receipt.result && <Assembly key={receipt.requestId} product={item.url} answer={receipt.result}
-      reference={receipt.requestId} enabled={routine.starry} />}
+      reference={receipt.requestId} enabled={routine.bob} />}
   </main>
 }
 

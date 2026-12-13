@@ -100,7 +100,11 @@ function App() {
   const [model, setModel] = useState('')
   const [inList, showList] = useState(false)
   const online = location.protocol === 'http:' || location.protocol === 'https:'
-  const route = () => online && ['#products', '#manual', '#team', '#story', '#store', '#starry'].includes(location.hash) ? location.hash : ''
+  const route = () => {
+    // Keep previously shared train links working.
+    const hash = location.hash === '#starry' ? '#bob' : location.hash
+    return online && ['#products', '#manual', '#team', '#story', '#store', '#bob'].includes(hash) ? hash : ''
+  }
   const [view, setView] = useState(route)
   useEffect(() => {
     const navigate = () => { routine.clear(); setView(route()); window.scrollTo(0, 0) }
@@ -237,7 +241,7 @@ function App() {
         </button>}
     </header>
     {(teamMounted || team) && <div className="team-view" hidden={!team}><Team visible={team}/></div>}
-    {team ? null : view === '#starry' ? <main className="train-replay">
+    {team ? null : view === '#bob' ? <main className="train-replay">
       <p>Gizmo found the instructions. Let’s build Milo’s track in three steps.</p>
       <TrainGuide />
       <button className="bare" onClick={goHome}><ArrowLeft size={18}/> Try the red train</button>
@@ -320,7 +324,7 @@ function App() {
               action('Open track guide', () => {
                 trackGuide.current?.focus({ preventScroll: true })
                 trackGuide.current?.scrollIntoView({ block: 'start' })
-              })}><Star size={19} fill="var(--gold)"/> Build the track with Starry</button>}
+              })}><Star size={19} fill="var(--gold)"/> Build the track with Bob</button>}
           </>}
         </form>}
         <figure key={id}>

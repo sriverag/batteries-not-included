@@ -3,7 +3,7 @@ import test from 'node:test'
 import { assemblyEvidence, manualStepHref, parseGuide, validateGuide, type AssemblyEvidence } from '../shared/assembly.ts'
 
 const gizmo = '9876abcd-fd46-43b6-90e9-686247e574ad'
-const starry = 'bcdef123-1234-4afe-abcd-000000000000'
+const bob = 'bcdef123-1234-4afe-abcd-000000000000'
 const source = 'https://www.example.com/railway.pdf'
 const product = 'Red train'
 const manual = [
@@ -39,7 +39,7 @@ const guide = {
 }
 
 test('manual links use the individual step’s PDF page, even for ranges, shared pages and covers', () => {
-  const parsed = parseGuide(reply, starry, evidence)!
+  const parsed = parseGuide(reply, bob, evidence)!
   assert.deepEqual(parsed.steps.map(step => manualStepHref(step.source!, step.location)),
     [source + '#page=2', source + '#page=2'])
   for (const location of ['Page 6, lower panel', 'Page #6', 'pp. 6–7', 'Printed page 4 (PDF page 6)', 'PDF page 6, Fig. A']) {
@@ -62,8 +62,8 @@ test('Gizmo passes only the named product and cited steps, in manual order, even
   assert.deepEqual(assemblyEvidence(manual + '\n' + first, gizmo)?.steps, [evidence.steps[0]])
 })
 
-test('a missing accessory, assembly mention or uncited instructions cannot trigger Starry', () => {
-  assert.equal(assemblyEvidence(answer, starry), undefined)
+test('a missing accessory, assembly mention or uncited instructions cannot trigger Bob', () => {
+  assert.equal(assemblyEvidence(answer, bob), undefined)
   assert.equal(assemblyEvidence(answer, '9876abcdwrong'), undefined)
   for (const bad of [
     manual, manual + '\nCHECK | Assembly required', manual + '\nASSEMBLY | None',
@@ -84,14 +84,14 @@ test('a missing accessory, assembly mention or uncited instructions cannot trigg
   ]) assert.equal(assemblyEvidence(bad, gizmo), undefined)
 })
 
-test('Starry gets up to twelve instructions as a complete set, never a truncated guide', () => {
+test('Bob gets up to twelve instructions as a complete set, never a truncated guide', () => {
   const steps = Array.from({ length: 13 }, (_, index) => 'ASSEMBLY | 2 | Figure ' + index + ' | Fit one more curve.')
   assert.equal(assemblyEvidence([manual, ...steps.slice(0, 12)].join('\n'), gizmo)?.steps.length, 12)
   assert.equal(assemblyEvidence([manual, ...steps].join('\n'), gizmo), undefined)
 })
 
-test('Starry guide inherits product and citations from the corresponding Gizmo instructions', () => {
-  assert.deepEqual(parseGuide(reply, starry, evidence), guide)
+test('Bob guide inherits product and citations from the corresponding Gizmo instructions', () => {
+  assert.deepEqual(parseGuide(reply, bob, evidence), guide)
   assert.deepEqual(parseGuide(reply.replace('JOIN', 'join').replaceAll('\n', '\r\n'), 'BCDEF123', evidence), guide)
   assert.deepEqual(validateGuide({ ...guide, raw: 'discard', steps: guide.steps.map(step => ({ ...step, html: 'discard' })) },
     evidence), guide)
@@ -107,7 +107,7 @@ test('wrong references, extra or missing steps, unknown diagrams and free-form m
     reply.replace('Fit the round end into the slot.', 'y'.repeat(201)),
     reply.replace('Round end', '<img src=x>'), reply.replace('Open slot', 'https://www.example.com/other'),
     reply.replace('Round end', 'authorization'), reply + ' | https://www.example.com/new',
-  ]) assert.equal(parseGuide(bad, starry, evidence), undefined)
+  ]) assert.equal(parseGuide(bad, bob, evidence), undefined)
 })
 
 test('cached or returned guide objects cannot substitute sources, products, locations or unsupported actions', () => {

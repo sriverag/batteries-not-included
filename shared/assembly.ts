@@ -37,7 +37,7 @@ const unavailable = /^(?:none|n\/a|unknown|unclear|unavailable|unverified|(?:som
 const contradicted = /\b(?:no assembly|fully assembled|pre-?assembled|(?:assembly|manual|instructions?) (?:is |are )?(?:not (?:required|needed|available|found|verified)|unknown|unavailable|unverified))\b/i
 
 // Only plain fields cross the Bot boundary. The server never fetches a
-// source, and Starry cannot supply links, markup or executable drawing code.
+// source, and Bob cannot supply links, markup or executable drawing code.
 function plain(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max && value.trim() === value
     && !/[<>{}\\|\p{Cc}\p{Cf}]|:\/\/|www\.|(?:javascript|data):/iu.test(value)

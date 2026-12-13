@@ -328,7 +328,7 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     const evidence = assemblyEvidence(text, manualId)
     if (!evidence) return
     parent.assembly = { status: 'pending' }
-    void Sentry.startSpan({ op: 'function', name: 'Hand assembly steps to Starry' }, async () => {
+    void Sentry.startSpan({ op: 'function', name: 'Hand assembly steps to Bob' }, async () => {
       // A timed-out webhook may still have reached Gizmo. A matching answer
       // confirms delivery, but a rejected request must never trigger more work.
       const outcome = await parent.result
@@ -345,7 +345,7 @@ export function createRoutines(readListing = getProduct, replies = createReplies
       if (status !== 'accepted' && status !== 'unknown') parent.assembly = { status: 'unavailable' }
     }).catch(() => {
       parent.assembly = { status: 'unavailable' }
-      Sentry.captureException(new Error('Starry handoff unavailable'))
+      Sentry.captureException(new Error('Bob handoff unavailable'))
     })
   }
 

@@ -19,7 +19,7 @@ function pause(ms: number, signal: AbortSignal) {
 // Read the same local job throughout. A network interruption must never result
 // in a second, potentially billable webhook.
 async function poll(requestId: string, signal: AbortSignal, path: '' | '/guide') {
-  return Sentry.startSpan({ name: path ? 'Receive Starry guide' : 'Receive Grok Bot answer', op: 'http.client' }, async () => {
+  return Sentry.startSpan({ name: path ? 'Receive Bob guide' : 'Receive Grok Bot answer', op: 'http.client' }, async () => {
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(14 * 60_000)])
     let failures = 0
     for (let attempt = 0; ; attempt++) {

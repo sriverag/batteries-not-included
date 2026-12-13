@@ -49,13 +49,13 @@ async function runManual(page: Page, options: { enabled?: boolean; body?: string
   return calls
 }
 
-test('Gizmo shows its list while Starry works and saves the illustrated guide with no second browser POST', async ({ page }) => {
+test('Gizmo shows its list while Bob works and saves the illustrated guide with no second browser POST', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 })
   const calls = await runManual(page)
-  await expect(page.getByText(/Starry is drawing/)).toBeVisible()
+  await expect(page.getByText(/Bob is drawing/)).toBeVisible()
   await expect(page.getByRole('link', { name: /Open the manual/ })).toHaveAttribute('href', source + '#page=5')
   await page.getByRole('checkbox', { name: /4 AA/ }).check()
-  const panel = page.getByRole('region', { name: 'Starry’s assembly guide' })
+  const panel = page.getByRole('region', { name: 'Bob’s assembly guide' })
   await expect(panel.getByText('Step 1 of 2')).toBeVisible()
   await expect(panel.getByRole('img', { name: /Tracks.*Flat surface/ })).toBeVisible()
   const first = panel.getByRole('link', { name: 'Manual · Page 5, lower panel' })
@@ -76,13 +76,13 @@ test('Gizmo shows its list while Starry works and saves the illustrated guide wi
 
 test('a battery-only finding does not request an assembly guide', async ({ page }) => {
   const calls = await runManual(page, { body: answer.split('\nASSEMBLY')[0] })
-  await expect(page.locator('.starry-guide,.assembly-notice')).toHaveCount(0)
+  await expect(page.locator('.bob-guide,.assembly-notice')).toHaveCount(0)
   expect(calls.guide).toBe(0)
 })
 
-test('a host without Starry keeps Gizmo’s assembly source available', async ({ page }) => {
+test('a host without Bob keeps Gizmo’s assembly source available', async ({ page }) => {
   const disabled = await runManual(page, { enabled: false })
-  await expect(page.getByText(/Connect Starry/)).toBeVisible()
+  await expect(page.getByText(/Connect Bob/)).toBeVisible()
   expect(disabled.guide).toBe(0)
 })
 
@@ -91,7 +91,15 @@ test('a mismatched guide leaves the shopping list usable', async ({ page }) => {
   await expect(page.getByText(/guide couldn’t be verified/)).toBeVisible()
   await expect(page.getByRole('link', { name: /Open the manual/ })).toHaveAttribute('href', source + '#page=5')
   await expect(page.getByRole('checkbox', { name: /4 AA/ })).toBeVisible()
-  await expect(page.locator('.starry-guide')).toHaveCount(0)
+  await expect(page.locator('.bob-guide')).toHaveCount(0)
+})
+
+test('previously shared assembly links still open Bob’s train guide', async ({ page }) => {
+  await page.route('**/api/routines/**', route => route.fulfill({ json: { publicDemo: true, available: false } }))
+  await page.goto('/batteries/#starry')
+  await expect(page.getByRole('heading', { name: 'Bob’s assembly guide' })).toBeVisible()
+  await expect(page.getByText('Step 1 of 3')).toBeVisible()
+  await expect(page.locator('body')).not.toContainText('Starry')
 })
 
 test('train demo has three illustrated steps and never calls a paid Bot', async ({ page }) => {
@@ -99,9 +107,9 @@ test('train demo has three illustrated steps and never calls a paid Bot', async 
   page.on('request', req => { if (req.method() === 'POST') posts.push(req.url()) })
   await page.route('**/api/routines/**', route => route.fulfill({ json: { publicDemo: true, available: false } }))
   await page.goto('/batteries/#manual')
-  await page.getByRole('link', { name: /Starry/ }).click()
-  await expect(page).toHaveURL(/#starry$/)
-  const panel = page.getByRole('region', { name: 'Starry’s assembly guide' })
+  await page.getByRole('link', { name: /Bob/ }).click()
+  await expect(page).toHaveURL(/#bob$/)
+  const panel = page.getByRole('region', { name: 'Bob’s assembly guide' })
   await expect(panel.getByRole('img', { name: /Curved tracks/ })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Previous' })).toBeDisabled()
   const pdf = '/batteries/manuals/red-train.pdf'

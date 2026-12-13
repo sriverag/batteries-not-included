@@ -1,6 +1,6 @@
 # Batteries ~~Not~~ Included
 
-**Find out what’s missing before you wrap it.** Milo unwraps a red train on Christmas morning. He flips the switch. Nothing happens. The box has no batteries, and the stores are closed. Rewind to Christmas Eve to see Holly, Scout and Gizmo catch the problem. Then [build the track with Starry](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#starry).
+**Find out what’s missing before you wrap it.** Milo unwraps a red train on Christmas morning. He flips the switch. Nothing happens. The box has no batteries, and the stores are closed. Rewind to Christmas Eve to see Holly, Scout and Gizmo catch the problem. Then [build the track with Bob](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#bob).
 
 [Try the public app](https://batteries-not-included.batteries-not-included.workers.dev/batteries/) · [How does it work?](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#story) · [Check real products](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#products)
 
@@ -19,8 +19,8 @@ Set up Batteries Not Included and show me the Christmas morning demo.
    toy train with a $45 budget. Show how Holly finds a match, Gizmo checks
    the manual and Scout adds four AA batteries. Confirm $38 + $6 = $44,
    with $1 left. Choose “Add to packing list” and verify “Ready to wrap”.
-4. Choose “Build the track with Starry”. Walk through the three diagrams
-   and choose “Finish”. Try /batteries/#starry for a direct demo link.
+4. Choose “Build the track with Bob”. Walk through the three diagrams
+   and choose “Finish”. Try /batteries/#bob for a direct demo link.
 5. Check that the red train film, three Bot clips and technical walkthrough
    are available. Tell me what you verified and flag anything you couldn’t test.
 
@@ -31,7 +31,7 @@ the Environment ID at the terminal. Ask before spending Bot credits, sending
 email or enabling a schedule. Keep checkout simulated.
 ```
 
-For instructions to paste directly into private Grok Bots, use [Holly](docs/bots/holly.txt), [Gizmo](docs/bots/gizmo.txt), [Scout](docs/bots/scout.txt) and [Starry](docs/bots/starry.txt).
+For instructions to paste directly into private Grok Bots, use [Holly](docs/bots/holly.txt), [Gizmo](docs/bots/gizmo.txt), [Scout](docs/bots/scout.txt) and [Bob](docs/bots/bob.txt).
 
 ## Watch the demo
 
@@ -63,7 +63,7 @@ Open [the app](http://127.0.0.1:5182/batteries/) and select **How does it work?*
 
 | Screen | What to try |
 | --- | --- |
-| Demo gifts | Start with Milo’s red train and the default $45 budget. Choose **Check this gift**, review the recommendations, then choose **Add to packing list**. Choose **Build the track with Starry** for a three-step illustrated guide. |
+| Demo gifts | Start with Milo’s red train and the default $45 budget. Choose **Check this gift**, review the recommendations, then choose **Add to packing list**. Choose **Build the track with Bob** for a three-step illustrated guide. |
 | Gift team | Explore a separate shopping example with a helmet and an IKEA locomotive. Confirm a size, approve Scout’s cart and see what Gizmo finds. |
 | Real products | Compare the LILLABO train and AAA batteries, [iPhone 18 Pro and wall adapter](https://batteries-not-included.batteries-not-included.workers.dev/batteries/?gift=apple#products), Polaroid Flip and i-Type film, or STRÅLA lights and AA batteries. The server checks eight US listings. Stock is online only. |
 | Fake Store | Select electronics, review the prices, then confirm a practice cart. Open a product from the receipt to prepare a Gizmo lookup. |
@@ -99,22 +99,22 @@ The [1Password for Agents](https://1password.com/blog/1password-for-ai-agents) i
 
 The host coordinates each handoff and validates the returned references and offers. A [Grok Bot webhook](https://docs.grok.com/grok-bot/routine-triggers) acknowledges the request. Each routine then sends its answer to a single-use HTTPS address. The browser reads that same job in the background. A timeout never automatically starts a second paid job. Live requests consume Grok Bot credits.
 
-## Build with Starry
+## Build with Bob
 
-The [red train guide](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#starry) is a free replay. Lay out Milo’s track, connect the ends and check the loop. Select **Demo manual · Page 2 · Figure 2** on the second step to see the matching drawing in the [three-page demo manual](public/batteries/manuals/red-train.pdf). This fictional set is separate from the IKEA locomotive.
+The [red train guide](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#bob) is a free replay. Lay out Milo’s track, connect the ends and check the loop. Select **Demo manual · Page 2 · Figure 2** on the second step to see the matching drawing in the [three-page demo manual](public/batteries/manuals/red-train.pdf). This fictional set is separate from the IKEA locomotive.
 
-On a private host with Starry connected, open **Manual search → IKEA LACK · assembly → Find the manual**. Compare the finished guide with [IKEA’s instructions for article 304.499.08](https://www.ikea.com/us/en/assembly_instructions/lack-side-table-white__AA-2606712-1-100.pdf#page=1). You can also enter another public model or manufacturer link.
+On a private host with Bob connected, open **Manual search → IKEA LACK · assembly → Find the manual**. Compare the finished guide with [IKEA’s instructions for article 304.499.08](https://www.ikea.com/us/en/assembly_instructions/lack-side-table-white__AA-2606712-1-100.pdf#page=1). You can also enter another public model or manufacturer link.
 
-Each instruction links to the source Gizmo cited for that step. Compatible PDF viewers jump to the cited page. Several steps can share a page and name different panels. When only a section, figure or printed page is available, Starry shows that label and opens the document. After **Finish**, expand **Manual sources by step** to see all the citations together.
+Each instruction links to the source Gizmo cited for that step. Compatible PDF viewers jump to the cited page. Several steps can share a page and name different panels. When only a section, figure or printed page is available, Bob shows that label and opens the document. After **Finish**, expand **Manual sources by step** to see all the citations together.
 
 1. Gizmo returns the shopping list first. When it finds a complete, low-risk assembly sequence, it adds one cited `ASSEMBLY` line per step, in order. A missing accessory or an “assembly required” label alone is insufficient. Manuals with more than 12 steps go to the original instructions.
-2. The private host checks the reference and source links, then sends Starry only the product name, cited steps, short reference and a fresh one-use return address. **This automatic handoff can use one additional Grok Bot request per manual lookup.** It works even if there is nothing to buy.
-3. Starry writes one plain-language instruction and two part labels per step. The app checks step order and count and draws a schematic using one of six built-in actions. Use the linked manufacturer manual for exact placement, dimensions and warnings. Expand **Gizmo’s manual note** to compare a step with the original finding.
+2. The private host checks the reference and source links, then sends Bob only the product name, cited steps, short reference and a fresh one-use return address. **This automatic handoff can use one additional Grok Bot request per manual lookup.** It works even if there is nothing to buy.
+3. Bob writes one plain-language instruction and two part labels per step. The app checks step order and count and draws a schematic using one of six built-in actions. Use the linked manufacturer manual for exact placement, dimensions and warnings. Expand **Gizmo’s manual note** to compare a step with the original finding.
 4. Leave the guide open while it arrives. Completed guides are saved alongside their manuals in this browser when storage is available. Reopen a saved guide without spending credits. If a guide fails validation, the shopping list and original instructions remain available.
 
 ## Connect live Grok Bots with 1Password Developer Tools
 
-1. Create private [Grok Bots](https://docs.grok.com/grok-bot/bots). Give each its setup instructions once, from [Holly](docs/bots/holly.txt), [Scout](docs/bots/scout.txt), [Gizmo](docs/bots/gizmo.txt) and optionally [Starry](docs/bots/starry.txt). For an existing Gizmo routine use the [in-place update](docs/bots/update-gizmo.txt) to preserve its webhook. Check that each has one active incoming webhook routine and that the Bot can POST its reply from its cloud computer.
+1. Create private [Grok Bots](https://docs.grok.com/grok-bot/bots). Give each its setup instructions once, from [Holly](docs/bots/holly.txt), [Scout](docs/bots/scout.txt), [Gizmo](docs/bots/gizmo.txt) and optionally [Bob](docs/bots/bob.txt). For an existing Gizmo routine use the [in-place update](docs/bots/update-gizmo.txt) to preserve its webhook. Check that each has one active incoming webhook routine and that the Bot can POST its reply from its cloud computer.
 2. In the desktop app, copy each routine’s URL and raw secret into a dedicated [1Password Environment](https://www.1password.dev/environments). Keep the values out of source control and browser configuration.
 
 | Bot | Webhook URL | Raw key |
@@ -122,7 +122,9 @@ Each instruction links to the source Gizmo cited for that step. Compatible PDF v
 | Holly | `GROK_BOT_HOLLY_URL` | `GROK_BOT_HOLLY_KEY` |
 | Scout | `GROK_BOT_SCOUT_URL` | `GROK_BOT_SCOUT_KEY` |
 | Gizmo | `GROK_BOT_BATTERIES_URL` | `GROK_BOT_BATTERIES_KEY` |
-| Starry · Assembly guide | `GROK_BOT_STARRY_URL` | `GROK_BOT_STARRY_KEY` |
+| Bob · Assembly guide | `GROK_BOT_STARRY_URL` | `GROK_BOT_STARRY_KEY` |
+
+Bob keeps the original `STARRY` credential names and `starry` webhook request type. Existing connections need no changes.
 
 3. Install the [1Password CLI](https://www.1password.dev/cli) and [cloudflared](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Stop the development server, then run the following in the project folder.
 

@@ -6,7 +6,7 @@ import { trace } from '../monitoring'
 export function Vault({ publicDemo }: { publicDemo: boolean }) {
   const [team, setTeam] = useState<boolean>()
   const [mail, setMail] = useState(false)
-  const [starry, setStarry] = useState(false)
+  const [bob, setBob] = useState(false)
   const [connected, setConnected] = useState<boolean>()
   function checkSetup() {
     setConnected(undefined)
@@ -16,9 +16,9 @@ export function Vault({ publicDemo }: { publicDemo: boolean }) {
         const config = response.ok && await response.json()
         setTeam(config.available === true && config.launcher === '1password')
         setMail(config.agentMail === true)
-        setStarry(config.starry === true)
+        setBob(config.starry === true)
         setConnected(config.connected === true)
-      }).catch(() => { setTeam(false); setMail(false); setStarry(false); setConnected(false) }))
+      }).catch(() => { setTeam(false); setMail(false); setBob(false); setConnected(false) }))
   }
   return <details className="vault" onToggle={event => { if (!publicDemo && event.currentTarget.open) checkSetup() }}
     onKeyDown={event => { if (event.key === 'Escape') {
@@ -38,7 +38,7 @@ export function Vault({ publicDemo }: { publicDemo: boolean }) {
         <p>{connected == null ? 'Checking reply tunnel…' : connected ? 'Reply tunnel verified' : 'Couldn’t verify the reply tunnel.'}</p>
         {team == null ? 'Checking configuration…' : (team ? ['Holly','Scout','Gizmo'] : ['Gizmo']).map(name =>
           <div key={name}><Check size={16}/><b>{name}</b> Credentials loaded</div>)}
-        {starry && <div><Check size={16}/><b>Starry</b> Credentials loaded</div>}
+        {bob && <div><Check size={16}/><b>Bob</b> Credentials loaded</div>}
         {team && mail && <div><Check size={16}/><b>AgentMail</b> Credentials loaded</div>}
       </div>
       <small>Only the local server uses the keys. No values are sent to this page.</small>

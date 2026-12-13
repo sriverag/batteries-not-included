@@ -48,7 +48,7 @@ const checks = {
   },
 }
 
-type GiftBot = typeof giftBots[number] | 'Starry'
+type GiftBot = typeof giftBots[number] | 'Bob'
 type GiftEvent = { at: number; bot: GiftBot; text: string; status: 'working' | 'done' | 'offline' }
 type Options = { budget: number; haveExtra: boolean; outage: boolean }
 
@@ -80,8 +80,8 @@ export function planGift(id: GiftId, { budget, haveExtra, outage }: Options) {
     add(5, 'Gizmo', 'Reading the manufacturer’s instructions')
     add(11, 'Gizmo', check.finding, 'done')
     if (id === 'train') {
-      add(11, 'Starry', 'Gizmo found track assembly steps')
-      add(14, 'Starry', 'Track guide ready · 3 diagrams', 'done')
+      add(11, 'Bob', 'Gizmo found track assembly steps')
+      add(14, 'Bob', 'Track guide ready · 3 diagrams', 'done')
     }
   }
   add(15, 'Scout', haveExtra ? 'Skipping supplies already at home' : `Finding ${gift.extra} in stock`)

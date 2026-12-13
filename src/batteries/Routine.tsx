@@ -30,7 +30,7 @@ const names = { ...gifts, ...products }
 
 export function useRoutine() {
   const [available, setAvailable] = useState(false)
-  const [starry, setStarry] = useState(false)
+  const [bob, setBob] = useState(false)
   const [publicDemo, setPublicDemo] = useState(false)
   const [viaVault, setViaVault] = useState(false)
   const [receipt, setReceipt] = useState<Receipt>()
@@ -55,7 +55,7 @@ export function useRoutine() {
       if (active) setPublicDemo(config?.publicDemo === true)
       if (active && config?.available === true) {
         setAvailable(true)
-        setStarry(config.starry === true)
+        setBob(config.starry === true)
         setViaVault(config.launcher === '1password')
       }
     }).catch(() => { /* The local simulation stays available. */ })
@@ -109,7 +109,7 @@ export function useRoutine() {
   function send(giftId: GiftId | ProductId, budget: number, haveExtra: boolean, quoteId?: string) {
     submit({ giftId, budget, haveExtra, quoteId })
   }
-  return { available, starry, publicDemo, viaVault, send, receipt, clear,
+  return { available, bob, publicDemo, viaVault, send, receipt, clear,
     findManual: (product: string) => submit({ kind: 'manual', product }) }
 }
 

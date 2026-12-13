@@ -7,7 +7,7 @@ import { products } from '../../shared/products'
 import { trace } from '../monitoring'
 import { waitForResult } from './waitForResult'
 import { Affinity } from './Affinity'
-import { Assembly, starryCredit } from './Assembly'
+import { Assembly, bobCredit } from './Assembly'
 import { HollySchedule } from './HollySchedule'
 import { Pay, readCheckout } from './Pay'
 import { demoOrders, railwayOrders, type ReceiptSnapshot } from '../../shared/affinity'
@@ -117,7 +117,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
   const [publicDemo, setPublicDemo] = useState(false)
   const [viaVault, setViaVault] = useState(false)
   const [hasMail, setHasMail] = useState(false)
-  const [starry, setStarry] = useState(false)
+  const [bob, setBob] = useState(false)
   const [assembly, setAssembly] = useState<React.ComponentProps<typeof Assembly>>()
   const [useSample, setUseSample] = useState(false)
   const [live, setLive] = useState(false)
@@ -166,7 +166,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
       if (active && config.available === true) {
         setAvailable(true)
         setHasMail(config.agentMail === true)
-        setStarry(config.starry === true)
+        setBob(config.starry === true)
         setViaVault(config.launcher === '1password')
       }
     }).catch(() => { /* Keep local replay available. */ })
@@ -296,7 +296,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
         && /lillabo|10433423/i.test(s.url.pathname))) return invalid()
       const saved = !requestId
       const stored = !saved && saveManual(train, text, ref)
-      setAssembly({ product: train, answer: text, reference: requestId ?? ref, enabled: starry, saved, guide: cached?.reference === ref ? cached.guide : undefined })
+      setAssembly({ product: train, answer: text, reference: requestId ?? ref, enabled: bob, saved, guide: cached?.reference === ref ? cached.guide : undefined })
       setExtras({ items: manual.items, links: manual.sources.map(s => s.url.href),
         note: saved ? 'From your manual library' : stored ? 'Saved in your manual library' : 'Imported from Gizmo' })
       advance('list')
@@ -393,7 +393,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
           {step === 'checkout' && !live ? submit('Confirm checkout', () => advance('order')) : step !== 'list' && !reviewing && <>
             {submit(step === 'checkout' ? 'Confirm checkout & ask Gizmo' : 'Ask ' + agent, ask)}
             <small>{live ? <>Uses Grok Bot credits.{viaVault && ' Credentials via 1Password.'} Simulated purchases only.</> : publicDemo ? 'Demo with fictional receipts. No purchases or charges.' : 'Replayed locally. No Bot credits or real purchases.'}</small>
-            {live && starry && step === 'checkout' && <small>{starryCredit}</small>}
+            {live && bob && step === 'checkout' && <small>{bobCredit}</small>}
             {cached && <button type="button" className="bare" onClick={() => applyReply(cached.reply, cached.reference)}>
               Confirm checkout & use saved manual
             </button>}
