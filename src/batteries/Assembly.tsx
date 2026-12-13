@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as Sentry from '@sentry/react'
-import { assemblyEvidence, type AssemblyGuide } from '../../shared/assembly'
+import { assemblyEvidence, manualStepHref, type AssemblyGuide } from '../../shared/assembly'
 import { saveGuide } from '../../shared/manualLibrary'
 import { StarryGuide } from './StarryGuide'
 import { waitForGuide } from './waitForResult'
@@ -9,14 +9,15 @@ export const starryCredit = 'If the manual includes assembly steps, Starry will 
 
 // A local replay of the fictional train's instruction sheet. The IKEA
 // locomotive has a separate manual and never uses these illustrations.
+const trainManual = '/batteries/manuals/red-train.pdf'
 const railway: AssemblyGuide = {
   product: 'Red toy train',
   steps: [
-    { action: 'LAY', part: 'Curved tracks', target: 'Flat surface', location: 'Track setup · Figure 1',
+    { action: 'LAY', part: 'Curved tracks', target: 'Flat surface', source: trainManual, location: 'Page 1 · Figure 1',
       instruction: 'Lay the eight curved pieces on a flat surface in a circle. Face the grooves up.' },
-    { action: 'JOIN', part: 'Round end', target: 'Open slot', location: 'Track setup · Figure 2',
+    { action: 'JOIN', part: 'Round end', target: 'Open slot', source: trainManual, location: 'Page 2 · Figure 2',
       instruction: 'Fit the round end of each piece into the open slot of the next. Join the last two ends to close the loop.' },
-    { action: 'CHECK', part: 'Track loop', target: 'Red train', location: 'Track setup · Figure 3',
+    { action: 'CHECK', part: 'Track loop', target: 'Red train', source: trainManual, location: 'Page 3 · Figure 3',
       instruction: 'Check that every joint sits flat. Place the red train on the loop with its wheels in the grooves.' },
   ],
 }
@@ -68,6 +69,8 @@ export function Assembly({ product, answer, reference, enabled, saved, guide }: 
         : !enabled ? 'Gizmo found assembly steps. Connect Starry in 1Password for an illustrated guide.'
         : 'Starry’s guide couldn’t be verified. Follow the original instructions to assemble this gift.'}
     </div>
-    <a href={first.source} target="_blank" rel="noopener noreferrer">Open the manual · {first.location}</a>
+    <a href={manualStepHref(first.source, first.location)} target="_blank" rel="noopener noreferrer">
+      Open the manual · {first.location}
+    </a>
   </section>
 }

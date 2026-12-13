@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assemblyEvidence, parseGuide, validateGuide, type AssemblyEvidence } from '../shared/assembly.ts'
+import { assemblyEvidence, manualStepHref, parseGuide, validateGuide, type AssemblyEvidence } from '../shared/assembly.ts'
 
 const gizmo = '9876abcd-fd46-43b6-90e9-686247e574ad'
 const starry = 'bcdef123-1234-4afe-abcd-000000000000'
@@ -37,6 +37,24 @@ const guide = {
       instruction: 'Fit the round end into the slot.' },
   ],
 }
+
+test('manual links use the individual step’s PDF page, even for ranges, shared pages and covers', () => {
+  const parsed = parseGuide(reply, starry, evidence)!
+  assert.deepEqual(parsed.steps.map(step => manualStepHref(step.source!, step.location)),
+    [source + '#page=2', source + '#page=2'])
+  for (const location of ['Page 6, lower panel', 'Page #6', 'pp. 6–7', 'Printed page 4 (PDF page 6)', 'PDF page 6, Fig. A']) {
+    assert.equal(manualStepHref(source, location), source + '#page=6')
+  }
+  assert.equal(manualStepHref('https://example.com/A.PDF', 'Page 12'), 'https://example.com/A.PDF#page=12')
+})
+
+test('sections and printed-only labels stay readable without guessing a PDF page', () => {
+  for (const location of ['Fig. 2', 'Step 4, section 5', 'Page 0', 'page 2.5', 'p. iv', 'Printed page 4', 'Page 7B']) {
+    assert.equal(manualStepHref(source, location), source)
+  }
+  const html = 'https://www.example.com/manual'
+  assert.equal(manualStepHref(html, 'Page 5'), html)
+})
 
 test('Gizmo passes only the named product and cited steps, in manual order, even without a purchase', () => {
   assert.deepEqual(assemblyEvidence(answer, gizmo), evidence)

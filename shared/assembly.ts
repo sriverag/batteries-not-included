@@ -20,6 +20,17 @@ export type AssemblyStep = {
 
 export type AssemblyGuide = { product: string; steps: AssemblyStep[] }
 
+// Keep the original location in the guide and saved manuals. Add the viewer
+// fragment only when opening the cited PDF, never from a step or figure number.
+export function manualStepHref(source: string, location: string) {
+  if (!/\.pdf$/i.test(source)) return source
+  const pages = [...location.matchAll(/\b(?:(pdf|printed)\s+)?(?:pages?\b|pp?\.)\s*#?\s*([1-9]\d{0,4})\b(?!\.\d)/gi)]
+  // A printed page can differ from its position in a PDF with a cover.
+  const page = pages.find(match => match[1]?.toLowerCase() === 'pdf')
+    ?? pages.find(match => !match[1])
+  return page ? source + '#page=' + page[2] : source
+}
+
 const reference = /^[a-f\d]{8}(?:-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12})?$/i
 const sensitive = /\b(?:bearer|password|api[_ -]?key|access[_ -]?token|webhook|authorization|replyUrl|secret)\b|@|\/reply\/|[a-f\d]{64}/i
 const unavailable = /^(?:none|n\/a|unknown|unclear|unavailable|unverified|(?:some )?(?:adult )?assembly (?:is )?(?:needed|required)|see (?:the )?manual)[.!]?$/i

@@ -4,13 +4,13 @@ const product = 'Railway starter set'
 const source = 'https://www.example.com/track.pdf'
 const answer = [
   'BUY | 4 AA batteries',
-  'SOURCE | ' + source + ' | Assembly on page 2',
-  'ASSEMBLY | 1 | Fig. 1 | Arrange the track pieces in a circle.',
+  'SOURCE | ' + source + ' | Assembly starts on page 2',
+  'ASSEMBLY | 1 | Page 5, lower panel | Arrange the track pieces in a circle.',
   'ASSEMBLY | 1 | Fig. 2 | Join the round ends and slots.',
 ].join('\n')
 const guide = {
   product, steps: [
-    { action: 'LAY', part: 'Tracks', target: 'Flat surface', instruction: 'Lay out a circle.', location: 'Fig. 1', source },
+    { action: 'LAY', part: 'Tracks', target: 'Flat surface', instruction: 'Lay out a circle.', location: 'Page 5, lower panel', source },
     { action: 'JOIN', part: 'Round end', target: 'Slot', instruction: 'Fit each end into a slot.', location: 'Fig. 2', source },
   ],
 }
@@ -53,19 +53,23 @@ test('Gizmo shows its list while Starry works and saves the illustrated guide wi
   await page.setViewportSize({ width: 320, height: 780 })
   const calls = await runManual(page)
   await expect(page.getByText(/Starry is drawing/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /Open the manual/ })).toHaveAttribute('href', source + '#page=5')
   await page.getByRole('checkbox', { name: /4 AA/ }).check()
   const panel = page.getByRole('region', { name: 'Starry’s assembly guide' })
   await expect(panel.getByText('Step 1 of 2')).toBeVisible()
   await expect(panel.getByRole('img', { name: /Tracks.*Flat surface/ })).toBeVisible()
-  await expect(panel.getByRole('link', { name: 'Fig. 1' })).toHaveAttribute('href', source)
+  const first = panel.getByRole('link', { name: 'Manual · Page 5, lower panel' })
+  await expect(first).toHaveAttribute('href', source + '#page=5')
   await panel.getByRole('button', { name: 'Next step' }).click()
   await expect(panel.getByText('Fit each end into a slot.')).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Manual · Fig. 2' })).toHaveAttribute('href', source)
   await expect(page.getByRole('checkbox', { name: /4 AA/ })).toBeChecked()
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
   await page.reload()
   await page.getByText(/Saved manuals/).click()
   await page.getByRole('button', { name: /Railway starter set/ }).click()
   await expect(panel.getByText('Step 1 of 2')).toBeVisible()
+  await expect(first).toHaveAttribute('href', source + '#page=5')
   await expect(page.getByText(/No Bot credits used/)).toBeVisible()
   expect(calls).toEqual({ posts: 1, guide: 2 })
 })
@@ -85,7 +89,7 @@ test('a host without Starry keeps Gizmo’s assembly source available', async ({
 test('a mismatched guide leaves the shopping list usable', async ({ page }) => {
   await runManual(page, { invalid: true })
   await expect(page.getByText(/guide couldn’t be verified/)).toBeVisible()
-  await expect(page.getByRole('link', { name: /Open the manual/ })).toHaveAttribute('href', source)
+  await expect(page.getByRole('link', { name: /Open the manual/ })).toHaveAttribute('href', source + '#page=5')
   await expect(page.getByRole('checkbox', { name: /4 AA/ })).toBeVisible()
   await expect(page.locator('.starry-guide')).toHaveCount(0)
 })
@@ -100,18 +104,31 @@ test('train demo has three illustrated steps and never calls a paid Bot', async 
   const panel = page.getByRole('region', { name: 'Starry’s assembly guide' })
   await expect(panel.getByRole('img', { name: /Curved tracks/ })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  const pdf = '/batteries/manuals/red-train.pdf'
+  const manual = await page.request.get(pdf)
+  expect(manual.headers()['content-type']).toContain('application/pdf')
+  const checkSource = (n: number) => expect(panel.getByRole('link', { name: 'Demo manual · Page ' + n + ' · Figure ' + n }))
+    .toHaveAttribute('href', pdf + '#page=' + n)
   for (const width of [1280, 375, 320]) {
     await page.setViewportSize({ width, height: 800 })
     await expect(panel.getByText('Step 1 of 3')).toBeVisible()
+    await checkSource(1)
     await panel.getByRole('button', { name: 'Next step' }).click()
+    await checkSource(2)
     await expect(panel.getByRole('img', { name: /Round end/ })).toBeVisible()
     await panel.getByRole('button', { name: 'Previous' }).click()
+    await checkSource(1)
     await panel.getByRole('button', { name: 'Next step' }).click()
     await panel.getByRole('button', { name: 'Next step' }).click()
     await expect(panel.getByRole('img', { name: /Red train/ })).toBeVisible()
+    await checkSource(3)
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
     await panel.getByRole('button', { name: 'Finish' }).click()
     await expect(panel.getByText('Assembly complete.')).toBeVisible()
+    await panel.getByText('Demo manual sources by step').click()
+    for (const n of [1, 2, 3]) {
+      await expect(panel.getByRole('link', { name: 'Step ' + n + ' · Page ' + n })).toHaveAttribute('href', pdf + '#page=' + n)
+    }
     await panel.getByRole('button', { name: 'Review' }).click()
   }
   await page.getByRole('button', { name: 'Try the red train' }).click()

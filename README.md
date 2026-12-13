@@ -101,9 +101,11 @@ The host coordinates each handoff and validates the returned references and offe
 
 ## Build with Starry
 
-The [red train guide](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#starry) is a free replay. Lay out Milo’s track, connect the ends and check the loop. This fictional set is separate from the IKEA locomotive.
+The [red train guide](https://batteries-not-included.batteries-not-included.workers.dev/batteries/#starry) is a free replay. Lay out Milo’s track, connect the ends and check the loop. Select **Demo manual · Page 2 · Figure 2** on the second step to see the matching drawing in the [three-page demo manual](public/batteries/manuals/red-train.pdf). This fictional set is separate from the IKEA locomotive.
 
-On a private host with Starry connected, open **Manual search → IKEA LACK · assembly → Find the manual**. Compare the finished guide with [IKEA’s instructions for article 304.499.08](https://www.ikea.com/us/en/assembly_instructions/lack-side-table-white__AA-2606170-1-100.pdf). You can also enter another public model or manufacturer link.
+On a private host with Starry connected, open **Manual search → IKEA LACK · assembly → Find the manual**. Compare the finished guide with [IKEA’s instructions for article 304.499.08](https://www.ikea.com/us/en/assembly_instructions/lack-side-table-white__AA-2606712-1-100.pdf#page=1). You can also enter another public model or manufacturer link.
+
+Each instruction links to the source Gizmo cited for that step. Compatible PDF viewers jump to the cited page. Several steps can share a page and name different panels. When only a section, figure or printed page is available, Starry shows that label and opens the document. After **Finish**, expand **Manual sources by step** to see all the citations together.
 
 1. Gizmo returns the shopping list first. When it finds a complete, low-risk assembly sequence, it adds one cited `ASSEMBLY` line per step, in order. A missing accessory or an “assembly required” label alone is insufficient. Manuals with more than 12 steps go to the original instructions.
 2. The private host checks the reference and source links, then sends Starry only the product name, cited steps, short reference and a fresh one-use return address. **This automatic handoff can use one additional Grok Bot request per manual lookup.** It works even if there is nothing to buy.

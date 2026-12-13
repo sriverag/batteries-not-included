@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import * as Sentry from '@sentry/react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, RotateCcw, Star } from 'lucide-react'
-import type { AssemblyGuide, AssemblyStep } from '../../shared/assembly'
+import { manualStepHref, type AssemblyGuide, type AssemblyStep } from '../../shared/assembly'
 import { Art } from './Art'
 import './starry.css'
 
@@ -143,6 +143,14 @@ function Diagram({ step, demo }: { step: AssemblyStep; demo: boolean }) {
   </div>
 }
 
+function StepSource({ step, label }: { step: AssemblyStep; label: string }) {
+  const citation = label + ' · ' + step.location
+  if (!step.source) return <span>{citation}</span>
+  return <a href={manualStepHref(step.source, step.location)} target="_blank" rel="noopener noreferrer">
+    <BookOpen size={18} aria-hidden="true"/><span>{citation}</span>
+  </a>
+}
+
 export function StarryGuide({ guide, demo = false, notes }: { guide: AssemblyGuide; demo?: boolean; notes?: string[] }) {
   const title = useId()
   const [index, setIndex] = useState(0)
@@ -150,6 +158,7 @@ export function StarryGuide({ guide, demo = false, notes }: { guide: AssemblyGui
   const complete = index >= count
   const last = index === count - 1
   const step = guide.steps[Math.min(index, count - 1)]
+  const manualLabel = demo ? 'Demo manual' : 'Manual'
   if (!step) return null
 
   function move(name: string, next: number) {
@@ -170,11 +179,13 @@ export function StarryGuide({ guide, demo = false, notes }: { guide: AssemblyGui
             {guide.steps.map((_, i) => <span key={i} className={i < index ? 'done' : i === index ? 'current' : ''}/>)}
           </div>
           <p>{complete ? 'Assembly complete.' : step.instruction}</p>
+          {!complete && <div className="starry-source"><StepSource step={step} label={manualLabel}/></div>}
         </div>
-        <div className="starry-source">
-          {step.source ? <a href={step.source} target="_blank" rel="noopener noreferrer">
-            <BookOpen size={18} aria-hidden="true"/>{step.location}
-          </a> : step.location}
+        <div className="starry-notes">
+          {complete && <details className="starry-source">
+            <summary>{manualLabel} sources by step</summary>
+            {guide.steps.map((item, i) => <StepSource key={i} step={item} label={'Step ' + (i + 1)}/>)}
+          </details>}
           {!demo && <small>Illustrative diagram. Follow the original manual for exact placement and safety instructions.</small>}
           {!demo && !complete && notes?.[index] && <details key={index}>
             <summary>Gizmo’s manual note</summary>

@@ -75,10 +75,13 @@
   letter-spacing: -.035em;
   text-wrap: pretty;
 }
-.starry-source { margin: .8em 0 1.4em; font-size: clamp(15px, 1.5cqw, 17px) }
+.starry-source, .starry-notes { font-size: clamp(15px, 1.5cqw, 17px) }
+.starry-source { margin-top: .8em }
+.starry-notes { margin-bottom: 1.4em }
 .starry-source a { color: inherit; width: fit-content; text-underline-offset: .2em; font-weight: 750 }
-.starry-source small { display: block; margin-top: .5em; font-size: .92em }
-.starry-source summary { cursor: pointer; font-weight: 750; padding-block: .5em }
+details.starry-source a { padding-block: .4em }
+.starry-notes small { display: block; margin-top: .5em; font-size: .92em }
+.starry-notes summary { cursor: pointer; font-weight: 750; padding-block: .5em }
 .starry-buttons { display: flex; justify-content: space-between; gap: .6em; font-size: clamp(15px, 1.8cqw, 20px) }
 .starry-buttons button { align-items: start; gap: .4em; min-height: 46px; padding: .85em 0; font-weight: 850 }
 .starry-buttons button:first-child:not(:disabled) { text-decoration: underline; text-underline-offset: .2em }
