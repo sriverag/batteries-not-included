@@ -33,6 +33,16 @@ test('an open-ended web gift can separately cite a product and pairing source, o
   }
 })
 
+test('a retailer name in a reason must match the product URL and stay plain text', () => {
+  const line = ref + ' | GIFT | Nuvera Descaler Cleaning Solution for Coffee Makers, 8 fl oz | At 4.97 USD on Walmart.com, this descaler removes mineral buildup. | https://www.walmart.com/ip/936839701'
+  assert.equal(parseResearch(line, id)?.reason, 'At 4.97 USD on Walmart.com, this descaler removes mineral buildup.')
+  assert.ok(parseResearch(line.replace('Walmart.com,', 'Walmart.com.'), id))
+  for (const mention of ['Walmart.com/deal', 'person@walmart.com', 'https://walmart.com', 'unrelated.com',
+    'Walmart.com.evil.org', 'Walmart.com?token=1', 'Walmart.com:1234', 'FakeWalmart.com']) {
+    assert.equal(parseResearch(line.replace('Walmart.com', mention), id), undefined, mention)
+  }
+})
+
 test('untrusted sources are rejected in either URL field before reaching a shopper', () => {
   for (const bad of ['javascript:alert(1)', 'https://localhost/x', 'https://shop.internal/x', 'http://www.ikea.com/path',
     'https://127.0.0.1/path', 'https://[::1]/site', 'https://private.local/path', 'https://127.0.0.1.nip.io/path',

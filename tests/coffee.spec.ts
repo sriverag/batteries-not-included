@@ -105,6 +105,17 @@ test('a private mailbox without eligible purchases never substitutes sample data
   expect(jobs).toHaveLength(0)
 })
 
+test('the retailer name in a web suggestion can match the source domain', async ({ page }) => {
+  const { jobs } = await coffeeDemo(page, { route: '#ideas', researchItems: ['Coffee maker'],
+    hollyAnswer: 'GIFT | Nuvera Descaler Cleaning Solution for Coffee Makers, 8 fl oz | At 4.97 USD on Walmart.com, this descaler removes mineral buildup. | https://www.walmart.com/ip/936839701' })
+  await page.getByRole('button', { name: 'Ask Holly' }).click()
+  await expect(page.getByRole('heading', { name: /Nuvera Descaler/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Product · www.walmart.com/ })).toHaveAttribute('href', 'https://www.walmart.com/ip/936839701')
+  await page.getByRole('button', { name: 'Check with Gizmo' }).click()
+  await expect(page.getByRole('textbox', { name: /Product link or description/ })).toHaveValue('https://www.walmart.com/ip/936839701')
+  expect(jobs.map(job => job.kind)).toEqual(['research'])
+})
+
 test('public coffee sample links to the frother without mailbox or Bot requests', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   const { jobs, pairing, receiptReads } = await coffeeDemo(page, { publicDemo: true })

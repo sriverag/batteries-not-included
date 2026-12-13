@@ -557,6 +557,7 @@ test('Holly researches only a selected purchase with no fixed candidates or unre
   const respond = (body: string) => localFetch(receiver + new URL(replyUrl).pathname, { method: 'POST', body })
   const ref = job.requestId.slice(0, 8)
   assert.equal((await respond(ref + ' | HELMET | Check fit.')).status, 400)
+  assert.deepEqual(await (await poll(job.requestId)).json(), { requestId: job.requestId, status: 'invalid' })
   const result = ref + ' | GIFT | Stainless steel carafe | Keep brewed coffee warm. | https://example.com/carafe'
   assert.equal((await respond(result)).status, 204)
   assert.deepEqual(await (await poll(job.requestId)).json(), { requestId: job.requestId, status: 'complete', result })

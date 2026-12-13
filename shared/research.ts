@@ -46,6 +46,15 @@ function retailSource(raw: string) {
   return source
 }
 
+// A retailer name such as Walmart.com can appear in an ordinary sentence.
+// Only the product's own host may be mentioned, without a scheme or path.
+function productReason(reason: string, source: string) {
+  const merchant = new URL(source).hostname.replace(/^www\./, '')
+  const prose = reason.replace(/(?<![\p{L}\d_.@/:-])(?:[a-z\d-]+\.)+[a-z]{2,}(?=$|[\s,;!)]|\.(?:\s|$))/giu,
+    name => name.toLowerCase().replace(/^www\./, '') === merchant ? 'retailer' : name)
+  return plain(prose)
+}
+
 export function parseResearch(text: string, requestId: string): ResearchPick | undefined {
   if (typeof text !== 'string' || text.length > 2500 || controls.test(text) || !reference.test(requestId)) return
   if (text.trim() !== text) return
@@ -53,11 +62,11 @@ export function parseResearch(text: string, requestId: string): ResearchPick | u
   const [ref, kind, item, why, link, pairing] = fields
   if (ref.toLowerCase() !== requestId.slice(0, 8).toLowerCase()) return
   const reason = kind === 'NONE' ? item : why
-  if (!reason || !/\p{L}/u.test(reason) || reason.length > 240 || !plain(reason)) return
-  if (fields.length === 3 && kind === 'NONE') return { gift: '', reason, source: '' }
+  if (!reason || !/\p{L}/u.test(reason) || reason.length > 240) return
+  if (fields.length === 3 && kind === 'NONE' && plain(reason)) return { gift: '', reason, source: '' }
   if ((fields.length !== 5 && fields.length !== 6) || kind !== 'GIFT' || !safeResearchItem(item)) return
   const source = retailSource(link)
-  if (!source) return
+  if (!source || !productReason(reason, source)) return
   if (fields.length === 5) return { gift: item, reason, source }
   const evidence = retailSource(pairing)
   if (evidence && evidence !== source) return { gift: item, reason, source, evidence }

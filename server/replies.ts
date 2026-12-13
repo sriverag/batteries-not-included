@@ -12,6 +12,7 @@ type Ticket = {
   path: string
   expires: number
   result?: string
+  invalidResearch?: boolean
   onComplete?: (result: string) => void
 }
 
@@ -90,7 +91,7 @@ export function createReplies() {
     // Only a validated guide on its parent manual can be shown to the browser.
     if (!ticket || ticket.kind === 'starry' || Date.now() >= ticket.expires) return
     return ticket.result === undefined
-      ? { requestId, status: 'pending' }
+      ? { requestId, status: ticket.invalidResearch ? 'invalid' : 'pending' }
       : { requestId, status: 'complete', result: ticket.result }
   }
 
@@ -108,7 +109,13 @@ export function createReplies() {
     if (!ticket || Date.now() >= ticket.expires) return res.status(404).end()
     if (typeof req.body !== 'string' || req.body.length > 10_000) return res.status(400).end()
     const result = req.body.trim()
-    if (!matches(ticket, result)) return res.status(400).end()
+    if (!matches(ticket, result)) {
+      // Signal a rejected reply immediately without logging or retaining its content.
+      if (ticket.kind === 'research' && result.slice(0, 8).toLowerCase() === ticket.requestId.slice(0, 8)) {
+        ticket.invalidResearch = true
+      }
+      return res.status(400).end()
+    }
     pending.delete(req.url)
     if (ticket.kind !== 'starry') ticket.result = result
     res.status(204).end()
