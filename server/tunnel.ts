@@ -43,9 +43,12 @@ export async function openReceiver(replies: ReturnType<typeof createReplies>) {
       if (ready) process.stderr.write('Reply tunnel closed. Restart the Bot server to reconnect.\n')
       else reject(new Error('Cannot start the reply receiver. Check cloudflared and your connection.'))
     }
-    const timer = setTimeout(failure, 45000)
+    const timer = setTimeout(failure, 120_000)
     async function verify(candidate: string) {
       checking = true
+      // Registration can precede DNS publication. An immediate lookup may
+      // cache a negative answer until after the original 45-second deadline.
+      await delay(8_000)
       while (!closed) {
         if (await replies.verifyTunnel(candidate)) {
           if (closed) return

@@ -50,9 +50,41 @@ function Join({ track }: { track: boolean }) {
   </>
 }
 
-// These are symbolic part diagrams. Only the demo has known track geometry.
+// On furniture with a projecting stud the leg turns onto the screw.
+// A generic drawing of a screw entering a hole would reverse the parts.
+function ThreadedJoint({ leg }: { leg: boolean }) {
+  return <>
+    <path d="M38 112L190 67L342 112L190 162Z" fill={cream}/>
+    <path d="M38 112V134L190 185L342 134V112L190 162Z" fill={cream}/>
+    <path d="M190 162V185"/>
+    <g fill={ink} stroke="none">
+      <ellipse cx="190" cy="141" rx="12" ry="5"/>
+      <ellipse cx="190" cy="82" rx="6" ry="2.5"/>
+      <ellipse cx="90" cy="112" rx="7" ry="3"/>
+      <ellipse cx="290" cy="112" rx="7" ry="3"/>
+    </g>
+    <g transform={leg ? 'translate(0 25)' : undefined}>
+      <path d="M190 14L181 31V101L190 116L199 101V31Z" fill={leg ? cream : gold}/>
+      {Array.from({length: 8}, (_, i) => <path key={i} d={`M180 ${39 + i * 9}l20 -6`} strokeWidth="2.5"/>)}
+    </g>
+    {leg ? <>
+      <path d="M154 10L194 4L226 11V81L194 93L154 83Z" fill={gold}/>
+      <path d="M154 10L194 18L226 11M194 18V93"/>
+    </> : <path d="M190 119V135" strokeDasharray="3 5" strokeWidth="2"/>}
+    <path d="M240 36C294 63 203 84 137 64M152 56L132 63L144 78" stroke={red} strokeWidth="6"/>
+    <Mark x={75} y={36} label="A" to={leg ? '176 45' : '185 43'}/>
+    <Mark x={318} y={92} label="B" to={leg ? '199 119' : '202 141'}/>
+  </>
+}
+
+// Only use the directional diagram when the step states its direction.
 function Parts({ step, demo }: { step: AssemblyStep; demo: boolean }) {
   if (demo && (step.action === 'LAY' || step.action === 'CHECK')) return <Track joined={step.action === 'CHECK'}/>
+  if ((step.action === 'TURN' || step.action === 'FASTEN') && /\bclockwise\b/i.test(step.instruction)
+    && !/counter|anti|reverse/i.test(step.instruction)) {
+    if (/\bleg\b/i.test(step.part) && /\b(?:screw|stud)\b/i.test(step.target)) return <ThreadedJoint leg/>
+    if (/double[- ]ended screw/i.test(step.part) && /table\s*top/i.test(step.target)) return <ThreadedJoint leg={false}/>
+  }
   switch (step.action) {
     case 'JOIN': return <Join track={demo}/>
     case 'LAY': return <>
