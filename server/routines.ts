@@ -7,7 +7,8 @@ import { getProduct } from './productData.ts'
 import { createFakeStore, storeOffers, submitCart } from './fakeStore.ts'
 import { createReplies, receiptLifetime } from './replies.ts'
 import { cleanProduct } from '../shared/manual.ts'
-import { parseReply } from '../shared/manualLibrary.ts'
+import { parseReply } from '../shared/manualReply.ts'
+import { assemblyEvidence, parseGuide, type AssemblyGuide } from '../shared/assembly.ts'
 import { shops, supplyOffers } from '../shared/team.ts'
 import { purchaseOffers } from '../shared/purchaser.ts'
 import { affinity } from '../shared/affinity.ts'
@@ -19,9 +20,10 @@ const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 const codes = { accepted: 200, rejected: 502, unknown: 504, disconnected: 503 }
 type Outcome = keyof typeof codes
 type Hook = { url: string; key: string }
-type Receipt = { created: number; body: string; result: Promise<Outcome> }
+type GuideResult = { status: 'pending' | 'invalid' | 'unavailable' } | { status: 'complete'; guide: AssemblyGuide }
+type Receipt = { created: number; body: string; result: Promise<Outcome>; assembly?: GuideResult }
 
-function webhook(bot: 'HOLLY' | 'SCOUT' | 'BATTERIES' = 'BATTERIES'): Hook | undefined {
+function webhook(bot: 'HOLLY' | 'SCOUT' | 'BATTERIES' | 'STARRY' = 'BATTERIES'): Hook | undefined {
   const url = URL.parse(process.env['GROK_BOT_' + bot + '_URL']?.trim() ?? '')
   const key = process.env['GROK_BOT_' + bot + '_KEY']?.trim()
   if (!url || url.protocol !== 'https:' || url.username || url.password || url.port || url.hash
@@ -127,6 +129,8 @@ function packet(requestId: string, data: Record<string, unknown>, quotes: Map<st
     if (!product || Object.keys(data).length !== 3) return
     return { requestId, kind: 'manual', product }
   }
+  // Assembly is a server-only continuation. Gift estimates have no client kind.
+  if (data.kind !== undefined) return
   const { giftId, budget, haveExtra, quoteId } = data
   if (typeof giftId !== 'string'
     || typeof budget !== 'number' || !Number.isInteger(budget) || budget < 1 || budget > 9999
@@ -190,13 +194,14 @@ export function createRoutines(readListing = getProduct, replies = createReplies
   router.get('/batteries', (req, res) => {
     const available = localHost(req) && replies.active && Boolean(webhook())
     const launcher = available && process.env.BNI_BOT_LAUNCHER === '1password' ? '1password' : undefined
-    res.json({ available, launcher })
+    res.json({ available, launcher, starry: available && webhook('STARRY') ? true : undefined })
   })
   router.get('/team', async (req, res) => {
     const available = localHost(req) && replies.active && Boolean(webhook() && webhook('HOLLY') && webhook('SCOUT'))
     const launcher = available && process.env.BNI_BOT_LAUNCHER === '1password' ? '1password' : undefined
     const connected = req.query.check === 'receiver' ? available && await replies.verifyTunnel() : undefined
-    res.json({ available, launcher, connected, agentMail: available && mailbox.configured || undefined })
+    res.json({ available, launcher, connected, agentMail: available && mailbox.configured || undefined,
+      starry: available && webhook('STARRY') ? true : undefined })
   })
   const schedule = createHollySchedule(mailbox, async (requestId, snapshotId) => {
     const job = packet(requestId, { kind: 'holly', requestId, snapshotId }, quotes, store, mailbox)
@@ -241,6 +246,13 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     const record = uuid.test(id) && replies.read(id.toLowerCase())
     if (!record) return res.sendStatus(404)
     res.json(record)
+  })
+  router.get('/results/:requestId/guide', (req, res) => {
+    if (!localHost(req)) return res.sendStatus(403)
+    const requestId = req.params.requestId.toLowerCase()
+    const parent = uuid.test(requestId) && receipts.get(requestId)
+    if (!parent || !parent.assembly || Date.now() - parent.created >= receiptLifetime) return res.sendStatus(404)
+    res.json({ requestId, ...parent.assembly })
   })
   router.get('/store', async (req, res) => {
     if (!localHost(req)) return res.sendStatus(403)
@@ -308,8 +320,37 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     res.status(code).json({ requestId, status })
   })
 
-  // One shared delivery path for scheduled and manually approved jobs.
-  async function dispatch(assignment: { requestId: string; kind: string }) {
+  // One consumed manual ticket can create at most one guide. Polling, opening
+  // saved manuals and replaying the original request never trigger a webhook.
+  function startGuide(manualId: string, text: string) {
+    const parent = receipts.get(manualId)
+    if (!parent || parent.assembly || Date.now() - parent.created >= receiptLifetime) return
+    const evidence = assemblyEvidence(text, manualId)
+    if (!evidence) return
+    parent.assembly = { status: 'pending' }
+    void Sentry.startSpan({ op: 'function', name: 'Hand assembly steps to Starry' }, async () => {
+      // A timed-out webhook may still have reached Gizmo. A matching answer
+      // confirms delivery, but a rejected request must never trigger more work.
+      const outcome = await parent.result
+      if (outcome === 'rejected' || outcome === 'disconnected' || Date.now() - parent.created >= receiptLifetime) {
+        parent.assembly = { status: 'unavailable' }
+        return
+      }
+      const requestId = randomUUID()
+      const job = { requestId, kind: 'starry', gizmoRef: manualId.slice(0, 8), ...evidence }
+      const { status } = await dispatch(job, result => {
+        const guide = parseGuide(result, requestId, evidence)
+        parent.assembly = guide ? { status: 'complete', guide } : { status: 'invalid' }
+      })
+      if (status !== 'accepted' && status !== 'unknown') parent.assembly = { status: 'unavailable' }
+    }).catch(() => {
+      parent.assembly = { status: 'unavailable' }
+      Sentry.captureException(new Error('Starry handoff unavailable'))
+    })
+  }
+
+  // One shared delivery path for scheduled, manual and follow-up jobs.
+  async function dispatch(assignment: { requestId: string; kind: string }, onComplete?: (result: string) => void) {
     const { requestId } = assignment
     const body = JSON.stringify(assignment)
     const now = Date.now()
@@ -321,10 +362,12 @@ export function createRoutines(readListing = getProduct, replies = createReplies
     let receipt = receipts.get(requestId)
     if (receipt && receipt.body !== body) return { code: 409, status: 'invalid' }
     if (!receipt) {
-      const hook = webhook(assignment.kind === 'holly' ? 'HOLLY' : assignment.kind === 'scout' ? 'SCOUT' : 'BATTERIES')
+      const hook = webhook(assignment.kind === 'holly' ? 'HOLLY' : assignment.kind === 'scout' ? 'SCOUT'
+        : assignment.kind === 'starry' ? 'STARRY' : 'BATTERIES')
       if (!hook) return { code: 503, status: 'unavailable' }
       if (recent >= 12 || receipts.size >= 180) return { code: 429, status: 'limited' }
-      const replyUrl = replies.open(requestId, assignment.kind)
+      const replyUrl = replies.open(requestId, assignment.kind, assignment.kind === 'manual' && webhook('STARRY')
+        ? result => startGuide(requestId, result) : onComplete)
       if (!replyUrl) return { code: 503, status: 'unavailable' }
       // Store the probe and dispatch as one promise. Concurrent duplicate
       // clicks must perform at most one billable request per reference.

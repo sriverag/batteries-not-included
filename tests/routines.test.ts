@@ -57,6 +57,8 @@ async function demo(t: TestContext, respond: () => Promise<Response> = async () 
   process.env.GROK_BOT_HOLLY_KEY = 'test-holly-key'
   process.env.GROK_BOT_SCOUT_URL = 'https://hooks.grok.com/test-scout'
   process.env.GROK_BOT_SCOUT_KEY = 'test-scout-key'
+  delete process.env.GROK_BOT_STARRY_URL
+  delete process.env.GROK_BOT_STARRY_KEY
   delete process.env.BNI_BOT_LAUNCHER
   delete process.env.AGENTMAIL_API_KEY
   if (mail) {
@@ -90,6 +92,137 @@ async function demo(t: TestContext, respond: () => Promise<Response> = async () 
     localFetch(origin + '/api/routines/results/' + id, { headers })
   return { calls, send, lookup, origin, replies, poll }
 }
+
+const manual = () => ({ requestId: randomUUID(), kind: 'manual', product: 'Wooden train set' })
+const trainSource = 'https://www.example.com/train.pdf'
+const trainEvidence = ' | Wooden train\nBUY | None\nSOURCE | ' + trainSource +
+  ' | Assembly, p. 3\nASSEMBLY | 1 | p. 3 | Join the two curves.'
+
+async function assemblyDemo(t: TestContext, respond?: () => Promise<Response>) {
+  const app = await demo(t, respond)
+  const receiver = await listen(app.replies.app, t)
+  process.env.GROK_BOT_STARRY_URL = 'https://hooks.grok.com/test-starry'
+  process.env.GROK_BOT_STARRY_KEY = 'starry-test-key'
+  const packet = (index: number) => JSON.parse(String(app.calls[index].init.body))
+  const reply = (index: number, text: string) => localFetch(receiver + new URL(packet(index).replyUrl).pathname,
+    { method: 'POST', body: packet(index).requestId.slice(0, 8) + text })
+  const guide = (id: string, headers?: Record<string, string>) => app.poll(id + '/guide', headers)
+  return { ...app, packet, reply, guide }
+}
+
+test('one sourced Gizmo callback automatically hands off to Starry and returns a private guide', async t => {
+  const { send, origin, poll, guide, calls, packet, reply } = await assemblyDemo(t)
+  const query = manual()
+  const { requestId } = query
+  assert.deepEqual((await send()).body, { available: true, starry: true })
+  assert.deepEqual(await (await localFetch(origin + '/api/routines/team')).json(), { available: true, starry: true })
+  assert.deepEqual((await send(undefined, { 'x-forwarded-host': 'intranet' })).body, { available: false })
+  assert.equal((await send({ ...query, kind: 'starry' })).code, 400)
+  assert.equal((await send({ ...query, steps: [] })).code, 400)
+  assert.equal((await send(query)).code, 200)
+  assert.equal((await guide(requestId)).status, 404)
+  const results = await Promise.all([reply(0, trainEvidence), reply(0, trainEvidence)])
+  assert.deepEqual(results.map(r => r.status).sort(), [204, 404])
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].url, 'https://hooks.grok.com/test-starry')
+  assert.equal(new Headers(calls[1].init.headers).get('authorization'), 'Bearer starry-test-key')
+  const { requestId: child, replyUrl, ...payload } = packet(1)
+  assert.notEqual(child, requestId)
+  assert.match(replyUrl, replyPattern)
+  assert.notEqual(replyUrl, packet(0).replyUrl)
+  assert.deepEqual(payload, {
+    kind: 'starry', gizmoRef: requestId.slice(0, 8), product: 'Wooden train',
+    steps: [{ source: trainSource, location: 'p. 3', detail: 'Join the two curves.' }],
+  })
+  assert.equal((await guide(requestId, { origin: 'https://example.org' })).status, 403)
+  assert.equal((await guide(requestId, { 'x-forwarded-for': '127.0.0.1' })).status, 403)
+  assert.equal((await guide(requestId.slice(0, 8))).status, 404)
+  assert.equal((await guide(child)).status, 404)
+  assert.equal((await reply(1, ' | CART | P1')).status, 400)
+  assert.deepEqual(await (await guide(requestId)).json(), { requestId, status: 'pending' })
+  const text = ' | GUIDE\nSTEP | 1 | JOIN | Curve | Slot | Join the curved pieces.'
+  assert.equal((await reply(1, text)).status, 204)
+  assert.equal((await reply(1, text)).status, 404)
+  assert.equal((await poll(child)).status, 404)
+  assert.equal((await send(query)).code, 200)
+  for (const response of await Promise.all([guide(requestId), guide(requestId)])) {
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await response.json(), { requestId, status: 'complete', guide: {
+      product: 'Wooden train', steps: [{ action: 'JOIN', part: 'Curve', target: 'Slot',
+        instruction: 'Join the curved pieces.', source: trainSource, location: 'p. 3' }],
+    } })
+  }
+  assert.equal(calls.length, 2)
+  const expired = Date.now() + receiptLifetime
+  t.mock.method(Date, 'now', () => expired)
+  assert.equal((await guide(requestId)).status, 404)
+})
+
+test('Starry stays idle for missing credentials, battery lists, absent sources and non-manual checks', async t => {
+  const { send, calls, reply, guide, poll } = await assemblyDemo(t)
+  const unsourced = trainEvidence.replace(/\nSOURCE[^\n]+/, '')
+  const ordinary = trainEvidence.replace(/\nASSEMBLY.+/, '').replace('None', '4 AA batteries')
+  for (const [job, text] of [[gift(), trainEvidence], [manual(), ordinary], [manual(), unsourced],
+    [manual(), trainEvidence.replace('ASSEMBLY | 1', 'ASSEMBLY | 2')], [manual(), trainEvidence]] as const) {
+    if ('kind' in job && text === trainEvidence) {
+      delete process.env.GROK_BOT_STARRY_KEY
+      assert.deepEqual((await send()).body, { available: true })
+    }
+    const prior = calls.length
+    assert.equal((await send(job)).code, 200)
+    assert.equal((await reply(prior, text)).status, 204)
+    assert.equal((await guide(job.requestId)).status, 404)
+    assert.equal((await (await poll(job.requestId)).json()).status, 'complete')
+    assert.equal(calls.length, prior + 1)
+  }
+})
+
+test('invalid and disconnected handoffs keep the original shopping list intact', async t => {
+  const { send, calls, reply, guide, poll, replies } = await assemblyDemo(t)
+  for (const problem of ['invalid', 'disconnected']) {
+    const input = manual()
+    const { requestId } = input
+    const before = calls.length
+    assert.equal((await send(input)).code, 200)
+    replies.verifyTunnel = async () => problem !== 'disconnected'
+    assert.equal((await reply(before, trainEvidence)).status, 204)
+    if (problem === 'invalid') {
+      assert.equal((await reply(before + 1, ' | GUIDE\nSTEP | 1 | BAD | Curve | Slot | <svg/>')).status, 204)
+    }
+    replies.verifyTunnel = async () => true
+    assert.equal((await send(input)).code, 200)
+    assert.deepEqual(await (await guide(requestId)).json(),
+      { requestId, status: problem === 'invalid' ? 'invalid' : 'unavailable' })
+    assert.equal((await (await poll(requestId)).json()).result, requestId.slice(0, 8) + trainEvidence)
+    assert.equal(calls.length, before + (problem === 'invalid' ? 2 : 1))
+  }
+})
+
+test('automatic handoffs observe the same paid webhook limit as manual jobs', async t => {
+  const { send, calls, reply, guide } = await assemblyDemo(t)
+  for (let i = 0; i < 11; i++) assert.equal((await send(gift())).code, 200)
+  const input = manual()
+  assert.equal((await send(input)).code, 200)
+  assert.equal((await reply(11, trainEvidence)).status, 204)
+  assert.deepEqual(await (await guide(input.requestId)).json(), { requestId: input.requestId, status: 'unavailable' })
+  assert.equal(calls.length, 12)
+})
+
+test('an ambiguous Starry dispatch accepts a late callback without another billable attempt', async t => {
+  let attempt = 0
+  const { send, calls, reply, guide } = await assemblyDemo(t, async () => {
+    if (++attempt === 2) throw new Error('Timed out')
+    return new Response()
+  })
+  const input = manual()
+  assert.equal((await send(input)).code, 200)
+  assert.equal((await reply(0, trainEvidence)).status, 204)
+  assert.equal((await (await guide(input.requestId)).json()).status, 'pending')
+  assert.equal((await send(input)).code, 200)
+  assert.equal((await reply(1, ' | GUIDE\nSTEP | 1 | JOIN | End | Slot | Join the two curves.')).status, 204)
+  assert.equal((await (await guide(input.requestId)).json()).status, 'complete')
+  assert.equal(calls.length, 2)
+})
 
 test('a failed reply probe blocks paid dispatch and leaves no waiting result', async t => {
   const { calls, send, replies, poll, origin } = await demo(t)

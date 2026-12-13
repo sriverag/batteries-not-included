@@ -112,6 +112,7 @@ test('the default red train demo finds all four AAs and waits for approval befor
     /Holly.*Red train for Milo’s track/,
     /Gizmo.*4 AAs sold separately/,
     /Scout.*4 AA batteries for \$6 · \$44 total/,
+    /Starry.*Track guide ready/,
   ], { timeout: 8000 })
   await page.getByRole('button', { name: 'Show results' }).click()
   await expect(page.getByRole('heading', { name: '4 AA batteries' })).toBeVisible()

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeft, ArrowRight, BookOpen, Check, ClipboardList, CirclePlay, ShoppingBasket, Store, Users, WifiOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, ClipboardList, CirclePlay, ShoppingBasket, Star, Store, Users, WifiOff } from 'lucide-react'
 import * as Sentry from '@sentry/react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '../monitoring'
-import { giftBots, gifts, planGift, type GiftId } from '../../shared/batteries'
+import { gifts, planGift, type GiftId } from '../../shared/batteries'
 import { Art } from './Art'
+import { TrainGuide } from './Assembly'
 import { RoutineReceipt, useRoutine } from './Routine'
 import { Products } from './Products'
 import { Manual } from './Manual'
@@ -45,7 +46,7 @@ function Checks({ plan, finish }: { plan: ReturnType<typeof planGift>; finish: (
     <div className="eyebrow">Grok Bots · Simulation</div>
     <h1 className="display">Gift check</h1>
     <ul className="checks" aria-label="Grok Bot activity">
-      {giftBots.map(bot => {
+      {[...new Set(plan.events.filter(e => e.at <= second).map(e => e.bot))].map(bot => {
         const event = plan.events.findLast(e => e.bot === bot && e.at <= second)!
         return <li key={bot}>
           {event.status === 'done' ? <Check size={19} strokeWidth={3} aria-label="Done" />
@@ -99,7 +100,7 @@ function App() {
   const [model, setModel] = useState('')
   const [inList, showList] = useState(false)
   const online = location.protocol === 'http:' || location.protocol === 'https:'
-  const route = () => online && ['#products', '#manual', '#team', '#story', '#store'].includes(location.hash) ? location.hash : ''
+  const route = () => online && ['#products', '#manual', '#team', '#story', '#store', '#starry'].includes(location.hash) ? location.hash : ''
   const [view, setView] = useState(route)
   useEffect(() => {
     const navigate = () => { routine.clear(); setView(route()); window.scrollTo(0, 0) }
@@ -116,6 +117,7 @@ function App() {
   const routine = useRoutine()
   const botMode = routine.available && phase === 'start' && !inList
   const home = useRef<HTMLElement>(null)
+  const trackGuide = useRef<HTMLDivElement>(null)
   const gift = gifts[id]
   const plan = check(id, draft)
   const budget = Number(draft.budget)
@@ -235,7 +237,11 @@ function App() {
         </button>}
     </header>
     {(teamMounted || team) && <div className="team-view" hidden={!team}><Team visible={team}/></div>}
-    {team ? null : store ? <FakeStore onManual={title => { setModel(title); switchCatalog('#manual') }}/> : story ? <Story close={goHome}/> : manual ? <Manual routine={routine} initialProduct={model}/> : real ? <Products routine={routine} /> : <>
+    {team ? null : view === '#starry' ? <main className="train-replay">
+      <p>Gizmo found the instructions. Let’s build Milo’s track in three steps.</p>
+      <TrainGuide />
+      <button className="bare" onClick={goHome}><ArrowLeft size={18}/> Try the red train</button>
+    </main> : store ? <FakeStore onManual={title => { setModel(title); switchCatalog('#manual') }}/> : story ? <Story close={goHome}/> : manual ? <Manual routine={routine} initialProduct={model}/> : real ? <Products routine={routine} /> : <>
     {!inList && !routine.receipt && phase !== 'start' && giftNav}
     <main ref={home} className={building ? 'gift-builder' : undefined} tabIndex={-1} aria-label={inList ? 'Packing list' : gift.name}>
       {inList ? <PackingList packed={packed} edit={choose}
@@ -310,6 +316,11 @@ function App() {
               </button>
               {packed[id] && <button className="bare back" type="button" onClick={remove}>Remove from list</button>}
             </div>}
+            {id === 'train' && <button className="bare track-link" type="button" onClick={() =>
+              action('Open track guide', () => {
+                trackGuide.current?.focus({ preventScroll: true })
+                trackGuide.current?.scrollIntoView({ block: 'start' })
+              })}><Star size={19} fill="var(--gold)"/> Build the track with Starry</button>}
           </>}
         </form>}
         <figure key={id}>
@@ -321,6 +332,8 @@ function App() {
           </div>
           <figcaption><b>{gift.recipient}’s wish</b> “{gift.note}”</figcaption>
         </figure>
+        {id === 'train' && (reviewing || isPacked) &&
+          <div ref={trackGuide} className="track-guide" tabIndex={-1}><TrainGuide /></div>}
       </>}
     </main>
     </>}

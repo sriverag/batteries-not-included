@@ -11,6 +11,7 @@ type Ticket = {
   path: string
   expires: number
   result?: string
+  onComplete?: (result: string) => void
 }
 
 function matches(ticket: Ticket, text: string) {
@@ -23,6 +24,7 @@ function matches(ticket: Ticket, text: string) {
     case 'holly': return /^\s*\|\s*(?:HELMET|NONE)\s*\|\s*\S/i.test(answer)
     case 'scout': return /^\s*\|\s*CART\s*\|\s*\S/i.test(answer)
     case 'manual': return /^\s*\|\s*\S/.test(answer) && /\n\s*(?:BUY|CHECK)\s*\|\s*\S/i.test(answer)
+    case 'starry': return /^[ \t]*\|[ \t]*GUIDE[ \t]*(?:\r?\n|$)/i.test(answer)
     case 'batteries': return /^[^a-z\d]/i.test(answer) && /\S/.test(answer)
     default: return false
   }
@@ -50,9 +52,10 @@ export function createReplies() {
     return ticket
   }
 
-  function open(requestId: string, kind: string) {
+  function open(requestId: string, kind: string, onComplete?: Ticket['onComplete']) {
     if (!origin) return
     const ticket = ticketFor(requestId, kind)
+    ticket.onComplete = onComplete
     setTimeout(() => discard(ticket), receiptLifetime).unref()
     return origin + ticket.path
   }
@@ -82,7 +85,8 @@ export function createReplies() {
 
   function read(requestId: string) {
     const ticket = results.get(requestId)
-    if (!ticket || Date.now() >= ticket.expires) return
+    // Only a validated guide on its parent manual can be shown to the browser.
+    if (!ticket || ticket.kind === 'starry' || Date.now() >= ticket.expires) return
     return ticket.result === undefined
       ? { requestId, status: 'pending' }
       : { requestId, status: 'complete', result: ticket.result }
@@ -104,8 +108,17 @@ export function createReplies() {
     const result = req.body.trim()
     if (!matches(ticket, result)) return res.status(400).end()
     pending.delete(req.url)
-    ticket.result = result
+    if (ticket.kind !== 'starry') ticket.result = result
     res.status(204).end()
+    // Consume the capability before invoking the server-selected continuation.
+    // Never make a Bot wait for its successor's delivery.
+    const complete = ticket.onComplete
+    delete ticket.onComplete
+    try {
+      complete?.(result)
+    } catch {
+      Sentry.captureException(new Error('Could not process the Bot handoff'))
+    }
   })
   const invalid: ErrorRequestHandler = (error, _req, res, _next) => {
     res.status(error.status === 413 ? 413 : 400).end()

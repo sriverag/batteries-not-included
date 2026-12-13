@@ -2,7 +2,7 @@
   "name": "batteries-not-included",
   "version": "1.0.0",
   "private": true,
-  "description": "A Christmas gift checker with three Grok Bots, 1Password-backed webhooks and a simulated checkout.",
+  "description": "A Christmas gift checker with Grok Bots, illustrated assembly guides, 1Password-backed webhooks and a simulated checkout.",
   "type": "module",
   "engines": {
     "node": ">=22.14.0"

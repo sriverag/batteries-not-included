@@ -7,7 +7,7 @@ if (!existsSync('dist/batteries/index.html')) {
   process.exit(1)
 }
 
-const variables = ['BATTERIES', 'HOLLY', 'SCOUT'].flatMap(role =>
+const variables = ['BATTERIES', 'HOLLY', 'SCOUT', 'STARRY'].flatMap(role =>
   ['GROK_BOT_' + role + '_URL', 'GROK_BOT_' + role + '_KEY'])
 variables.push('AGENTMAIL_API_KEY', 'STRIPE_SECRET_KEY')
 

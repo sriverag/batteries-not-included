@@ -7,6 +7,7 @@ import { products } from '../../shared/products'
 import { trace } from '../monitoring'
 import { waitForResult } from './waitForResult'
 import { Affinity } from './Affinity'
+import { Assembly, starryCredit } from './Assembly'
 import { HollySchedule } from './HollySchedule'
 import { Pay, readCheckout } from './Pay'
 import { demoOrders, railwayOrders, type ReceiptSnapshot } from '../../shared/affinity'
@@ -116,6 +117,8 @@ export function Team({ visible = true }: { visible?: boolean }) {
   const [publicDemo, setPublicDemo] = useState(false)
   const [viaVault, setViaVault] = useState(false)
   const [hasMail, setHasMail] = useState(false)
+  const [starry, setStarry] = useState(false)
+  const [assembly, setAssembly] = useState<React.ComponentProps<typeof Assembly>>()
   const [useSample, setUseSample] = useState(false)
   const [live, setLive] = useState(false)
   const [step, setStep] = useState<Step>(restored ? 'list' : 'history')
@@ -163,6 +166,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
       if (active && config.available === true) {
         setAvailable(true)
         setHasMail(config.agentMail === true)
+        setStarry(config.starry === true)
         setViaVault(config.launcher === '1password')
       }
     }).catch(() => { /* Keep local replay available. */ })
@@ -188,6 +192,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
     setPacked([])
     setSupplyCart([])
     setExtras(undefined)
+    setAssembly(undefined)
     advance('history')
   }
 
@@ -255,7 +260,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
       if (state === 'rejected' || state === 'disconnected') return
       // An uncertain POST might already have spent a credit. Only poll its original ID.
       const answer = await waitForResult(requestId, signal)
-      if (!signal.aborted) applyReply(answer, ref)
+      if (!signal.aborted) applyReply(answer, ref, requestId)
     } catch {
       if (!signal.aborted) {
         Sentry.captureException(new Error('Gift team answer unavailable'))
@@ -266,7 +271,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
     }
   }
 
-  function applyReply(text: string, ref: string, saved = false) {
+  function applyReply(text: string, ref: string, requestId?: string) {
     const invalid = () => setPending({ ref, state:'unverified' })
     if (step === 'history') {
       const suggestion = parseHolly(text, ref, owned)
@@ -289,7 +294,9 @@ export function Team({ visible = true }: { visible?: boolean }) {
       if (manual.noExtras ? manual.items.length > 0 : manual.items.length === 0) return invalid()
       if (!manual.sources.some(s => ['www.ikea.com', 'ikea.com'].includes(s.url.hostname)
         && /lillabo|10433423/i.test(s.url.pathname))) return invalid()
+      const saved = !requestId
       const stored = !saved && saveManual(train, text, ref)
+      setAssembly({ product: train, answer: text, reference: requestId ?? ref, enabled: starry, saved, guide: cached?.reference === ref ? cached.guide : undefined })
       setExtras({ items: manual.items, links: manual.sources.map(s => s.url.href),
         note: saved ? 'From your manual library' : stored ? 'Saved in your manual library' : 'Imported from Gizmo' })
       advance('list')
@@ -386,7 +393,8 @@ export function Team({ visible = true }: { visible?: boolean }) {
           {step === 'checkout' && !live ? submit('Confirm checkout', () => advance('order')) : step !== 'list' && !reviewing && <>
             {submit(step === 'checkout' ? 'Confirm checkout & ask Gizmo' : 'Ask ' + agent, ask)}
             <small>{live ? <>Uses Grok Bot credits.{viaVault && ' Credentials via 1Password.'} Simulated purchases only.</> : publicDemo ? 'Demo with fictional receipts. No purchases or charges.' : 'Replayed locally. No Bot credits or real purchases.'}</small>
-            {cached && <button type="button" className="bare" onClick={() => applyReply(cached.reply, cached.reference, true)}>
+            {live && starry && step === 'checkout' && <small>{starryCredit}</small>}
+            {cached && <button type="button" className="bare" onClick={() => applyReply(cached.reply, cached.reference)}>
               Confirm checkout & use saved manual
             </button>}
           </>}
@@ -440,6 +448,7 @@ export function Team({ visible = true }: { visible?: boolean }) {
           </details>
         </> : <Checkout rows={rows} receipt={step === 'order'} />}
       </section>
+      {assembly && <Assembly key={assembly.reference} {...assembly}/>}
     </main>
   </div>
 }

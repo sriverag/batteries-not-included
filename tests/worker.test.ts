@@ -21,7 +21,7 @@ test('public deployment serves assets with all paid and private operations off',
     assert.deepEqual(await (await worker.fetch(req, env)).json(), { available: false, publicDemo: true })
     assert.equal((await worker.fetch(new Request(req, { method: 'POST' }), env)).status, 405)
   }
-  for (const route of ['team/schedule', 'team/receipts', 'results/abc', 'batteries/products/constructor', 'batteries/products/https://other.com/']) {
+  for (const route of ['team/schedule', 'team/receipts', 'results/abc', 'results/abc/guide', 'batteries/products/constructor', 'batteries/products/https://other.com/']) {
     assert.equal((await worker.fetch(get('/api/routines/' + route), env)).status, 404)
   }
   assert.equal(network.mock.callCount(), 0)

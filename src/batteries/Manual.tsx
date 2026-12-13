@@ -5,7 +5,10 @@ import { cleanProduct } from '../../shared/manual'
 import { parseReply, listManuals, forgetManual, type SavedManual } from '../../shared/manualLibrary'
 import { productIds, products, type ProductId } from '../../shared/products'
 import { RoutineReceipt, type useRoutine } from './Routine'
+import { Assembly, starryCredit } from './Assembly'
 import './manual.css'
+
+const tableManual = 'https://www.ikea.com/us/en/p/lack-side-table-white-30449908/'
 
 const samples: Record<ProductId, { label: string; query: string; need: string; guide?: [string, string] }> = {
   lillabo: {
@@ -87,6 +90,7 @@ function PublicManual({ initialProduct }: { initialProduct: string }) {
             document.getElementById('sample-' + tabs[next])?.focus()
           }}>{id === 'store' ? 'Your store pick' : samples[id].label}</button>)}
       </div>
+      <a className="bare track-link" href="#starry">Try Starry’s train assembly demo <ArrowRight size={19}/></a>
       <small>To search for another product, <a target="_blank" rel="noopener noreferrer"
         href="https://github.com/sriverag/batteries-not-included#connect-live-grok-bots-with-1password-developer-tools">
         run Gizmo on a private host</a> with Grok Bot and 1Password.</small>
@@ -180,6 +184,10 @@ export function Manual({ routine, initialProduct = '' }: { routine: ReturnType<t
         <div className="manual-examples">
           {productIds.map(id => <button type="button" key={id}
             aria-pressed={samples[id].query === value} onClick={() => setValue(samples[id].query)}>{samples[id].label}</button>)}
+          {routine.starry && <button type="button" aria-pressed={value === tableManual}
+            onClick={() => Sentry.startSpan({ name: 'Select assembly example', op: 'ui.click' }, () => setValue(tableManual))}>
+            IKEA LACK · assembly
+          </button>}
         </div>
         {match && <button type="button" className="bare manual-reuse" onClick={() => reuse(match)}>
           Use saved manual · {savedDate(match)}
@@ -193,9 +201,10 @@ export function Manual({ routine, initialProduct = '' }: { routine: ReturnType<t
         </button>
         <div className="routine-options" role="status">
           {value.trim() && !product ? 'Try a public HTTPS link or a specific brand and model.'
-            : routine.available ? <span>Uses Grok Bot credits.{routine.viaVault && ' Credentials via 1Password.'} Use public product details only. Sourced lists are saved in this browser.</span>
+            : routine.available ? <span>Uses Grok Bot credits.{routine.viaVault && ' Credentials via 1Password.'} {routine.starry && starryCredit} Use public product details only. Sourced lists are saved in this browser.</span>
             : 'Connect the Gizmo routine to search for a manual.'}
         </div>
+        <a className="bare track-link" href="#starry">Try Starry’s train assembly demo <ArrowRight size={19}/></a>
         {library.length > 0 && <details className="manual-library">
           <summary>Saved manuals ({library.length})</summary>
           <ul>{library.map(item =>
@@ -211,5 +220,7 @@ export function Manual({ routine, initialProduct = '' }: { routine: ReturnType<t
       {notice && <div role="status" className="manual-notice">{notice}</div>}
     </section>
     <ShoppingList key={reference} list={list} />
+    {verified && reply && reference && <Assembly key={'guide-' + reference} answer={reply} enabled={routine.starry}
+      product={saved?.product ?? value} reference={saved?.reference ?? receipt!.requestId} saved={!!saved} guide={saved?.guide} />}
   </main>
 }

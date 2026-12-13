@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
-import { findManual, forgetManual, listManuals, saveManual } from '../shared/manualLibrary.ts'
+import { findManual, forgetManual, listManuals, saveGuide, saveManual } from '../shared/manualLibrary.ts'
 
 const product = 'https://www.ikea.com/us/en/p/lillabo-battery-operated-locomotive-10433423/'
 const reference = 'f5f740d0'
@@ -76,4 +76,28 @@ test('the exact US LILLABO listing only recommends verified 1.2 V rechargeables'
   const saved = findManual(product)!.reply
   assert.match(saved, /LADDA rechargeable HR03, 1.2 V/)
   assert.doesNotMatch(saved, /alkaline/)
+})
+
+test('a cached guide stays bound to the right model, source and search', t => {
+  const memory = storage(t)
+  const link = 'https://example.com/track.pdf'
+  const name = 'Wooden railway'
+  const text = reference + ' | ' + name + '\nBUY | None\nSOURCE | ' + link +
+    '?utm_source=tracking | Setup instructions\nASSEMBLY | 1 | Figure 2 | Fit the bridge into its base.'
+  const step = { action: 'JOIN' as const, part: 'Bridge', target: 'Base', location: 'Figure 2',
+    source: link, instruction: 'Fit the bridge into the base.' }
+  const guide = { product: name, steps: [step] }
+  assert.ok(saveManual(name, text, reference))
+  assert.ok(saveGuide(name, reference, guide))
+  assert.deepEqual(findManual(name)?.guide, guide)
+  assert.doesNotMatch(memory.getItem()!, /utm_source/)
+  const bad = JSON.parse(memory.getItem()!)
+  bad[0].guide.steps[0].source = 'javascript:alert(1)'
+  memory.setItem('', JSON.stringify(bad))
+  assert.equal(findManual(name)?.guide, undefined)
+  assert.ok(saveManual(name, text.replace(reference, '12345678'), '12345678'))
+  assert.equal(saveGuide(name, reference, guide), false)
+  assert.ok(forgetManual(name))
+  assert.equal(saveGuide(name, '12345678', guide), false)
+  assert.deepEqual(listManuals(), [])
 })
